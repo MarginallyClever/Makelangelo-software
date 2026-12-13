@@ -118,11 +118,12 @@ public class Converter_Mickeymoe1992 extends ImageConverter {
         var reorderHelper = new ReorderHelper();
 
         // Build levels spaced by `spacing`
-        double step = Math.max(spacing,1);
+        double step = Math.clamp(spacing,1,50);
         for (double level = min; level <= max; level += step) {
             turtle = new Turtle(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
             marchingSquares(T,level);
             turtle.scale(d,d);
+            // marching squares makes a mess.  sort them into neat lines.
             var result = reorderHelper.splitAndReorderTurtle(turtle);
             sum.add(result);
         }
@@ -313,8 +314,8 @@ public class Converter_Mickeymoe1992 extends ImageConverter {
 
         PriorityQueue<Node> pq = new PriorityQueue<>();
         // Seed point
-        int sx = (int)Math.max(0,Math.min(w-1,w*seedX/100.0));
-        int sy = (int)Math.max(0,Math.min(h-1,h*seedY/100.0));
+        int sx = (int) Math.clamp(w * seedX / 100.0, 0, w - 1);
+        int sy = (int) Math.clamp(h * seedY / 100.0, 0, h - 1);
         T[sx][sy] = 0.0;
         pq.add(new Node(sx,sy, 0.0));
 
