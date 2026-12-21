@@ -39,6 +39,9 @@ public class PlotterSettingsTest {
         expected.setColor(PlotterSettings.PAPER_COLOR,new Color(18, 19, 20));
         expected.setDouble(PlotterSettings.FEED_RATE_DRAW,21);
         expected.setDouble(PlotterSettings.MAX_ACCELERATION,22);
+		expected.setBoolean(PlotterSettings.POSITION_MOTION_ENABLED, true);
+		expected.setDoubleArray(PlotterSettings.POSITION_SPEED_PERCENTAGES, new double[]{50, 60, 70, 80, 90, 100, 110, 120, 130});
+		expected.setDoubleArray(PlotterSettings.POSITION_ACCELERATION_PERCENTAGES, new double[]{50, 60, 70, 80, 90, 100, 90, 80, 70});
 		expected.setInteger(PlotterSettings.BLOCK_BUFFER_SIZE,23);
 		expected.setInteger(PlotterSettings.SEGMENTS_PER_SECOND,24);
 		expected.setDouble(PlotterSettings.MIN_SEGMENT_LENGTH,25);

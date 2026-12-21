@@ -1,8 +1,10 @@
 package com.marginallyclever.makelangelo.turtle.turtlerenderer;
 
 import com.marginallyclever.makelangelo.Translator;
+import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.makelangelo.plotter.marlinsimulation.MarlinSimulation;
 import com.marginallyclever.makelangelo.plotter.marlinsimulation.MarlinSimulationBlock;
+import com.marginallyclever.makelangelo.plotter.plottersettings.PositionDependentMotion;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 
@@ -38,6 +40,7 @@ public class MarlinSimulationVisualizer implements TurtleRenderer {
 	private Turtle myTurtle = new Turtle();
 	private Turtle previousTurtle = null;
 	private PlotterSettings mySettings;
+	private Paper myPaper = new Paper();
 	private int renderMode = 0;
 	private boolean useDistance = true;
 	private boolean showNominal = false;
@@ -52,10 +55,15 @@ public class MarlinSimulationVisualizer implements TurtleRenderer {
 		for (int i = 0; i < buffer.size() - 1; i++) {
 			ColorPoint a = buffer.get(i);
 			ColorPoint b = buffer.get(i + 1);
+			float x1 = (float)a.p.x;
+			float y1 = (float)a.p.y;
+			float x2 = (float)b.p.x;
+			float y2 = (float)b.p.y;
+			if (x1 == x2 && y1 == y2) continue;
 
 			GradientPaint gradient = new GradientPaint(
-					0,0, new Color((float)a.c.x, (float)a.c.y, (float)a.c.z),
-					0,0, new Color((float)b.c.x, (float)b.c.y, (float)b.c.z)
+					x1, y1, colorFrom(a.c),
+					x2, y2, colorFrom(b.c)
 			);
 
 			gl2.setPaint(gradient);
@@ -65,6 +73,12 @@ public class MarlinSimulationVisualizer implements TurtleRenderer {
 
 	}
 
+	private Color colorFrom(Vector3d color) {
+		return new Color((float)Math.clamp(color.x, 0.0, 1.0),
+				(float)Math.clamp(color.y, 0.0, 1.0),
+				(float)Math.clamp(color.z, 0.0, 1.0));
+	}
+
 	private void recalculateBuffer(Turtle turtleToRender, final PlotterSettings settings) {
 		buffer.clear();
 
@@ -72,14 +86,23 @@ public class MarlinSimulationVisualizer implements TurtleRenderer {
 		showEntry=false;
 		showExit=false;
 		
-		MarlinSimulation m = new MarlinSimulation(settings);
+		double maximumSpeed = maximumSpeed(settings);
+		MarlinSimulation m = new MarlinSimulation(settings, myPaper);
 		m.historyAction(turtleToRender, (block)->{
 			switch(renderMode) {
-			case 0: renderAccelDecel(block,settings); break;
+			case 0: renderAccelDecel(block,settings,maximumSpeed); break;
 			case 1: renderMinLength(block); break;
 			case 2: renderAlternatingBlocks(block);  break;
 			}
 		});
+	}
+
+	private double maximumSpeed(PlotterSettings settings) {
+		double maximumFeedRate = Math.max(settings.getDouble(PlotterSettings.FEED_RATE_TRAVEL),
+				settings.getDouble(PlotterSettings.FEED_RATE_DRAW));
+		double maximumSpeedPercent = Math.max(100.0, new PositionDependentMotion(settings).getMaximumSpeedPercent());
+		double maximum = maximumFeedRate * maximumSpeedPercent / 6000.0;
+		return Double.isFinite(maximum) && maximum > 0 ? maximum : 1.0;
 	}
 
 	private void renderAlternatingBlocks(MarlinSimulationBlock block) {
@@ -101,7 +124,7 @@ public class MarlinSimulationVisualizer implements TurtleRenderer {
 		buffer.add(new ColorPoint(new Vector3d(r,g,0),block.end));
 	}
 	
-	private void renderAccelDecel(MarlinSimulationBlock block,PlotterSettings settings) {
+	private void renderAccelDecel(MarlinSimulationBlock block,PlotterSettings settings, double maximumSpeed) {
 		double t,a,d;
 		if(useDistance) {
 			t = block.distance;
@@ -113,10 +136,7 @@ public class MarlinSimulationVisualizer implements TurtleRenderer {
 			a = block.accelerateUntilT;
 			d = block.decelerateAfterT;
 		}
-		//if(d>t) d=t;
-		//if(--limit<=0) return;
-		//if(limit<20) block.report();
-		// nominal vs entry speed
+		if (block.distance <= 0 || !Double.isFinite(t) || t <= 0 || block.nominalSpeed <= 0) return;
 
 		Vector3d ortho = new Vector3d();
 		if(showNominal || showEntry || showExit) {
@@ -155,31 +175,31 @@ public class MarlinSimulationVisualizer implements TurtleRenderer {
 			buffer.add(new ColorPoint(black,block.start));
 		}
 
-		// accel part of block
-		buffer.add(new ColorPoint(rainbow(block.entrySpeed / block.nominalSpeed),block.start));
-
-		if(a<d) {
-			// nominal part of block.  add point at start.
-			Vector3d p0 = new Vector3d(block.delta);
-			p0.scale(a/t);
-			p0.add(block.start);
-			buffer.add(new ColorPoint(rainbow(1),p0));
-
-			Vector3d p1 = new Vector3d(block.delta);
-			p1.scale(d/t);
-			p1.add(block.start);
-			buffer.add(new ColorPoint(rainbow(1),p1));
-		} else if(a<t) {
-			// not nominal, add a point anyhow for correct color
-			Vector3d p0 = new Vector3d(block.delta);
-			p0.scale(a/t);
-			p0.add(block.start);
-			double peakSpeed = block.entrySpeed + block.acceleration * block.accelerateUntilT;
-			buffer.add(new ColorPoint(rainbow(peakSpeed / block.nominalSpeed),p0));
+		buffer.add(new ColorPoint(speedColor(block.entrySpeed, block.nominalSpeed, maximumSpeed), block.start));
+		double peakSpeed = Math.min(block.nominalSpeed,
+				Math.sqrt(Math.max(0, block.entrySpeed * block.entrySpeed + 2.0 * block.acceleration * block.accelerateUntilD)));
+		double accelerationEnd = Math.clamp(a / t, 0.0, 1.0);
+		double decelerationStart = Math.clamp(d / t, accelerationEnd, 1.0);
+		buffer.add(new ColorPoint(speedColor(peakSpeed, block.nominalSpeed, maximumSpeed),
+				positionAt(block, accelerationEnd)));
+		if (decelerationStart > accelerationEnd) {
+			buffer.add(new ColorPoint(speedColor(peakSpeed, block.nominalSpeed, maximumSpeed),
+					positionAt(block, decelerationStart)));
 		}
+		buffer.add(new ColorPoint(speedColor(block.exitSpeed, block.nominalSpeed, maximumSpeed), block.end));
+	}
 
-		// decel part of block
-		buffer.add(new ColorPoint(rainbow(block.exitSpeed / block.nominalSpeed),block.end));
+	private Vector3d speedColor(double speed, double nominalSpeed, double maximumSpeed) {
+		Vector3d color = rainbow(speed / nominalSpeed);
+		color.scale(Math.clamp(speed / maximumSpeed, 0.0, 1.0));
+		return color;
+	}
+
+	private Vector3d positionAt(MarlinSimulationBlock block, double fraction) {
+		Vector3d position = new Vector3d(block.delta);
+		position.scale(fraction);
+		position.add(block.start);
+		return position;
 	}
 
 	// return a color from red to blue to green
@@ -231,13 +251,17 @@ public class MarlinSimulationVisualizer implements TurtleRenderer {
 	@Override
 	public void setPenDiameter(double d) {}
 
-    @Override
-    public String getTranslatedName() {
-        return Translator.get("MarlinSimulationVisualizer.name");
-    }
+	@Override
+	public String getTranslatedName() {
+		return Translator.get("MarlinSimulationVisualizer.name");
+	}
 
-    public void setSettings(PlotterSettings e) {
+	public void setSettings(PlotterSettings e) {
 		mySettings = e;
+	}
+
+	public void setPaper(Paper paper) {
+		myPaper = paper;
 	}
 
 	/**

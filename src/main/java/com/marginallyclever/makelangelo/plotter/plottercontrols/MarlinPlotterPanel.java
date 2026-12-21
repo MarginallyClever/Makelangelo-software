@@ -99,8 +99,9 @@ public class MarlinPlotterPanel extends MarlinPanel {
 	}
 
 	private void sendToolChange(int toolNumber) {
-		queueAndSendCommands(myPlotter.getSettings().getPenUpString());
-		queueAndSendCommands(myPlotter.getSettings().getToolChangeString(toolNumber));
+		var profile = myPlotter.getSettings().getPlotterProfile();
+		queueAndSendCommands(profile.getPenUpString());
+		queueAndSendCommands(profile.getToolChangeString(toolNumber));
 
 		// acceleration is set per-tool, in case different tools have custom settings.
 		// Also MarlinPanel.onConnect doesn't currently access myPlotter or its settings so it can't go there.
@@ -109,14 +110,15 @@ public class MarlinPlotterPanel extends MarlinPanel {
 	}
 
 	private void sendFindHome() {
-		queueAndSendCommands(myPlotter.getSettings().getFindHomeString());
+		queueAndSendCommands(myPlotter.getSettings().getPlotterProfile().getFindHomeString());
 		queueAndSendCommands("M114");
 	}
 
 	private void sendPenUpDown() {
+		var profile = myPlotter.getSettings().getPlotterProfile();
 		queueAndSendCommands(myPlotter.getPenIsUp()
-			? myPlotter.getSettings().getPenUpString()
-			: myPlotter.getSettings().getPenDownString()
+			? profile.getPenUpString()
+			: profile.getPenDownString()
 		);
 	}
 
@@ -128,9 +130,10 @@ public class MarlinPlotterPanel extends MarlinPanel {
 		try {
 			MachineCoordinateTransform transform = getCoordinateTransform();
 			Point2d p = transform.applicationToMachine(myPlotter.getPos());
+			var profile = myPlotter.getSettings().getPlotterProfile();
 			String msg = myPlotter.getPenIsUp()
-					? myPlotter.getSettings().getTravelToString(p.x, p.y)
-					: myPlotter.getSettings().getDrawToString(p.x, p.y);
+					? profile.getTravelToString(p.x, p.y)
+					: profile.getDrawToString(p.x, p.y);
 			queueAndSendCommands("G90" + System.lineSeparator() + msg);
 		} catch (IllegalArgumentException e) {
 			logger.error("Cannot send plotter position with invalid paper coordinate settings", e);

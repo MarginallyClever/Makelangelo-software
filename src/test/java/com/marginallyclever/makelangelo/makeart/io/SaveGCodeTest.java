@@ -98,6 +98,32 @@ class SaveGCodeTest {
         Assertions.assertTrue(gcode.contains(";Start of user gcode\nG91\n;End of user gcode"));
     }
 
+    @Test
+    public void positionMotionMapChangesAndSegmentsTravelAndDrawMoves() throws Exception {
+        settings.setInteger(PlotterSettings.STARTING_POS_INDEX, 4);
+        settings.setDouble(PlotterSettings.FEED_RATE_TRAVEL, 3000);
+        settings.setDouble(PlotterSettings.FEED_RATE_DRAW, 5400);
+        settings.setDouble(PlotterSettings.MAX_ACCELERATION, 3000);
+        settings.setBoolean(PlotterSettings.POSITION_MOTION_ENABLED, true);
+        double[] percentages = new double[9];
+        Arrays.fill(percentages, 50);
+        settings.setDoubleArray(PlotterSettings.POSITION_SPEED_PERCENTAGES, percentages);
+        settings.setDoubleArray(PlotterSettings.POSITION_ACCELERATION_PERCENTAGES, percentages);
+
+        Turtle turtle = new Turtle();
+        turtle.jumpTo(-100, 0);
+        turtle.moveTo(100, 0);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        new SaveGCode().save(output, turtle, settings, new Paper());
+        String gcode = output.toString(StandardCharsets.UTF_8);
+
+        Assertions.assertTrue(gcode.contains("M203 X2700.0 Y2700.0"));
+        Assertions.assertTrue(gcode.contains("G0 X-100.000 Y0.000 F1500.000"));
+        Assertions.assertTrue(gcode.contains("G1 X-75.000 Y0.000 F2700.000"));
+        Assertions.assertTrue(gcode.contains("M204 S1500.000"));
+        Assertions.assertTrue(gcode.contains("G1 X100.000 Y0.000 F2700.000"));
+    }
+
     private void verifySavedFile(Turtle turtle, String expectedFilename) throws Exception {
         // given
         SaveGCode saveGCode = new SaveGCode();

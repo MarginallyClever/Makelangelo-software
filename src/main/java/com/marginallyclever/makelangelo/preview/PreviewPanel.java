@@ -12,6 +12,7 @@ import com.marginallyclever.makelangelo.editorcontext.EditorContextListener;
 import com.marginallyclever.makelangelo.plotter.PlotterEvent;
 import com.marginallyclever.makelangelo.plotter.PlotterEventListener;
 import com.marginallyclever.makelangelo.makeart.io.LoadFilePanel;
+import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.makelangelo.plotter.plotterrenderer.PlotterRenderer;
 import com.marginallyclever.makelangelo.plotter.plotterrenderer.PlotterRendererFactory;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
@@ -176,9 +177,10 @@ public class PreviewPanel extends JPanel implements EditorContextListener {
         renderPanel.setPaper(editorContext.getPaper());
         renderPanel.setPlotterSettings(settings);
 
-        TurtleRenderer turtleRenderer = TurtleRenderFactory.getTurtleRenderer(TurtleRenderFactory.MARLIN_SIMULATION);
+        TurtleRenderer turtleRenderer = myTurtleRenderer.getRenderer();
         if(turtleRenderer instanceof MarlinSimulationVisualizer msv) {
             msv.setSettings(settings);
+            msv.setPaper(editorContext.getPaper());
             msv.reset();
         }
         myTurtleRenderer.setUpColor(settings.getColor(PlotterSettings.PEN_UP_COLOR));
@@ -187,6 +189,19 @@ public class PreviewPanel extends JPanel implements EditorContextListener {
 
         updatePlotterRenderer();
 
+        myTurtleRenderer.dispose();
+        if(renderPanel != null) renderPanel.repaint();
+    }
+
+    public void onPaperSettingsUpdate() {
+        Paper paper = editorContext.getPaper();
+        renderPanel.setPaper(paper);
+        TurtleRenderer turtleRenderer = myTurtleRenderer.getRenderer();
+        if(turtleRenderer instanceof MarlinSimulationVisualizer msv) {
+            msv.setPaper(paper);
+            msv.reset();
+        }
+        myTurtleRenderer.dispose();
         if(renderPanel != null) renderPanel.repaint();
     }
 

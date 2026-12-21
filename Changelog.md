@@ -1,12 +1,37 @@
 # Changelog
 
 All notable changes to this project will be documented in this file.
-
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+### Changed
+### Fixed
+### Deprecated
+### Removed
+### Security
 
+## 7.83.0
+### Added
+- Added a Makelangelo 6 plotter profile.
+- Added configurable position-dependent motion settings for speed and acceleration.
+### Changed
+- G-code export and Marlin simulation now apply position-dependent motion settings.
+- Simulation preview now responds to paper and machine-origin changes and visualizes speed variations.
+### Fixed
+- Improved simulation rendering for invalid and zero-length motion blocks.
+
+## 7.82.0
+### Added
+- added "remove hops" tool that cuts travel under your chosen threshold.
+- added "show origin" tool to show the origin of the drawing.
+- added "show work area" tool to show the work area of the drawing.
+- added "select origin" tool to select the machine origin for power users.
+### Changed
+- pen up and pen down gcode is now multi-line for power users.
+- connect panel now remembers the last used port.
+ 
 ## 7.81.0
 ### Added
 - added "remove hops" tool that cuts travel under your chosen threshold.

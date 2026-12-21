@@ -56,6 +56,7 @@ module com.marginallyclever.makelangelo {
     opens com.marginallyclever.makelangelo.turtle;
     opens com.marginallyclever.makelangelo;
     opens com.marginallyclever.makelangelo.makeart.io;
+    opens com.marginallyclever.makelangelo.plotter.marlinsimulation;
     opens com.marginallyclever.makelangelo.makeart.turtlegenerator;
     opens com.marginallyclever.makelangelo.texture;
     opens com.marginallyclever.convenience.noise;

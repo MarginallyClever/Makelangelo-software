@@ -1,5 +1,6 @@
 package com.marginallyclever.makelangelo.preview;
 
+import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.TransformedImage;
 import com.marginallyclever.makelangelo.makeart.turtlegenerator.Generator_Border;
 import com.marginallyclever.makelangelo.paper.Paper;
@@ -26,6 +27,7 @@ public class CoordinatePreviewTest {
     @BeforeAll
     public static void init() {
         PreferencesHelper.start();
+        Translator.start();
     }
 
     @Test

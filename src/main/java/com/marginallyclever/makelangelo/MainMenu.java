@@ -43,6 +43,7 @@ import java.util.Objects;
  */
 public class MainMenu extends JMenuBar {
     private static final Logger logger = LoggerFactory.getLogger(MainMenu.class);
+    private static final int PLOTTER_SETTINGS_DIALOG_DEFAULT_WIDTH = 643;
 
     public static int SHORTCUT_CTRL = InputEvent.CTRL_DOWN_MASK;
     public static int SHORTCUT_ALT = InputEvent.ALT_DOWN_MASK;
@@ -501,6 +502,7 @@ public class MainMenu extends JMenuBar {
             var renderer = TurtleRenderFactory.getTurtleRenderer(i);
             if(renderer instanceof MarlinSimulationVisualizer msv) {
                 msv.setSettings(frame.getEditorContext().getPlotter().getSettings());
+                msv.setPaper(frame.getEditorContext().getPaper());
             }
             JRadioButtonMenuItem button = new JRadioButtonMenuItem(renderer.getTranslatedName());
             if (frame.getTurtleRenderer() == renderer) button.setSelected(true);
@@ -521,13 +523,15 @@ public class MainMenu extends JMenuBar {
         var renderer = TurtleRenderFactory.getTurtleRenderer(index);
         if(renderer instanceof MarlinSimulationVisualizer msv) {
             msv.setSettings(frame.getEditorContext().getPlotter().getSettings());
+            msv.setPaper(frame.getEditorContext().getPaper());
         }
         logger.debug("Switching to render style '{}'", renderer.getTranslatedName());
         frame.setTurtleRenderer(renderer);
     }
 
     private void estimateTime() {
-        MarlinSimulation ms = new MarlinSimulation(frame.getEditorContext().getPlotter().getSettings());
+        MarlinSimulation ms = new MarlinSimulation(
+                frame.getEditorContext().getPlotter().getSettings(), frame.getEditorContext().getPaper());
         int estimatedSeconds = (int)Math.ceil(ms.getTimeEstimate(frame.getEditorContext().getTurtle()));
         String timeAsString = StringHelper.getElapsedTime(estimatedSeconds);
         String message = Translator.get("EstimatedTimeIs",new String[]{timeAsString});
@@ -589,6 +593,8 @@ public class MainMenu extends JMenuBar {
         dialog.setMinimumSize(new Dimension(350,300));
         dialog.setResizable(true);
         dialog.pack();
+        dialog.setSize(new Dimension(PLOTTER_SETTINGS_DIALOG_DEFAULT_WIDTH, dialog.getHeight()));
+        dialog.setMaximumSize(new Dimension(PLOTTER_SETTINGS_DIALOG_DEFAULT_WIDTH, Integer.MAX_VALUE));
 
         frame.enableMenuBar(false);
         dialog.addWindowListener(new WindowAdapter() {
@@ -615,6 +621,7 @@ public class MainMenu extends JMenuBar {
             @Override
             public void windowClosing(WindowEvent e) {
                 settings.save();
+                frame.getPreviewPanel().onPaperSettingsUpdate();
                 frame.enableMenuBar(true);
             }
         });

@@ -48,6 +48,7 @@ public class PlotterSettingsPanel extends JPanel {
 	private SelectDouble minAcceleration;
 	private SelectDouble minPlannerSpeed;
 	private SelectOneOfMany zMotorType;
+	private PositionMotionPanel positionMotionPanel;
 
 	private SelectTextArea startGcode;
 	private SelectTextArea endGcode;
@@ -73,6 +74,7 @@ public class PlotterSettingsPanel extends JPanel {
 		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabEssential"),rebuildTabMachine());
 		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabPen"),rebuildTabPen());
 		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabSimulation"),rebuildTabSimulate());
+		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabMotion"),rebuildTabMotion());
 		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabGCode"),rebuildTabGCode());
 
 		JPanel bottom = new JPanel(new FlowLayout());
@@ -142,6 +144,14 @@ public class PlotterSettingsPanel extends JPanel {
 		addToPanel(panel,minAcceleration     = new SelectDouble ("minAcceleration",     Translator.get("PlotterSettings.minAcceleration"     ),settings.getDouble(PlotterSettings.MIN_ACCELERATION)));
 		addToPanel(panel,minPlannerSpeed     = new SelectDouble ("minPlannerSpeed",     Translator.get("PlotterSettings.minimumPlannerSpeed" ),settings.getDouble(PlotterSettings.MINIMUM_PLANNER_SPEED)));
 		return panel;
+	}
+
+	private PositionMotionPanel rebuildTabMotion() {
+		positionMotionPanel = new PositionMotionPanel(settings, () -> {
+			save();
+			fireSettingsChangedEvent();
+		});
+		return positionMotionPanel;
 	}
 
 	private SelectPanel rebuildTabPen() {
@@ -227,6 +237,7 @@ public class PlotterSettingsPanel extends JPanel {
 		settings.setDouble(PlotterSettings.FEED_RATE_TRAVEL,travelFeedRate.getValue());
 		settings.setDouble(PlotterSettings.FEED_RATE_DRAW,drawFeedRate.getValue());
 		settings.setDouble(PlotterSettings.MAX_ACCELERATION,acceleration.getValue());
+		positionMotionPanel.saveSettings(settings);
         settings.setInteger(PlotterSettings.JERK,jerk.getValue());
 		settings.setDouble(PlotterSettings.PEN_ANGLE_UP_TIME,penRaiseRate.getValue());
 		settings.setDouble(PlotterSettings.PEN_ANGLE_DOWN_TIME,penLowerRate.getValue());

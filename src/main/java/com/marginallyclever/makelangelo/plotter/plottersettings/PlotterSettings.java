@@ -1,8 +1,6 @@
 package com.marginallyclever.makelangelo.plotter.plottersettings;
 
 
-import com.marginallyclever.convenience.W3CColorNames;
-import com.marginallyclever.convenience.helpers.StringHelper;
 import com.marginallyclever.makelangelo.plotter.plotterrenderer.PlotterRendererFactory;
 import com.marginallyclever.util.PreferencesHelper;
 import org.json.JSONObject;
@@ -25,6 +23,10 @@ public class PlotterSettings {
 	 * mm/s/s
 	 */
 	public static final String MAX_ACCELERATION = "acceleration";
+	public static final String POSITION_MOTION_ENABLED = "positionMotionEnabled";
+	public static final String POSITION_SPEED_PERCENTAGES = "positionSpeedPercentages";
+	public static final String POSITION_ACCELERATION_PERCENTAGES = "positionAccelerationPercentages";
+	public static final String DEFAULT_POSITION_PERCENTAGES = "[100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]";
 	/**
 	 * int
 	 */
@@ -171,6 +173,7 @@ public class PlotterSettings {
     public static final String JERK = "JERK";
 
 	private final JSONObject json = new JSONObject();
+	private final PlotterProfile plotterProfile = new PlotterProfile(this);
 	private String robotUID = "0";
 
 	public PlotterSettings() {
@@ -184,6 +187,9 @@ public class PlotterSettings {
 		json.put(HANDLE_SMALL_SEGMENTS, 	false);
 		json.put(MIN_SEGMENT_LENGTH, 		0.5);	// mm
 		json.put(MAX_ACCELERATION, 			100);	// mm/s/s
+		json.put(POSITION_MOTION_ENABLED, false);
+		json.put(POSITION_SPEED_PERCENTAGES, DEFAULT_POSITION_PERCENTAGES);
+		json.put(POSITION_ACCELERATION_PERCENTAGES, DEFAULT_POSITION_PERCENTAGES);
 		json.put(MIN_ACCELERATION, 			0.0);	// mm/s/s
 		json.put(MINIMUM_PLANNER_SPEED, 	0.05);	// mm/s
 		json.put(LIMIT_LEFT, 				-325);	// mm
@@ -375,6 +381,9 @@ public class PlotterSettings {
 		json.put(HANDLE_SMALL_SEGMENTS, thisMachineNode.getBoolean(HANDLE_SMALL_SEGMENTS, false));
 		json.put(MIN_SEGMENT_LENGTH, thisMachineNode.getDouble(MIN_SEGMENT_LENGTH, 0.5));    // mm
 		json.put(MAX_ACCELERATION, thisMachineNode.getDouble(MAX_ACCELERATION, 100));    // mm/s/s
+		json.put(POSITION_MOTION_ENABLED, thisMachineNode.getBoolean(POSITION_MOTION_ENABLED, false));
+		json.put(POSITION_SPEED_PERCENTAGES, thisMachineNode.get(POSITION_SPEED_PERCENTAGES, DEFAULT_POSITION_PERCENTAGES));
+		json.put(POSITION_ACCELERATION_PERCENTAGES, thisMachineNode.get(POSITION_ACCELERATION_PERCENTAGES, DEFAULT_POSITION_PERCENTAGES));
 		json.put(MIN_ACCELERATION, thisMachineNode.getDouble(MIN_ACCELERATION, 0.0));    // mm/s/s
 		json.put(MINIMUM_PLANNER_SPEED, thisMachineNode.getDouble(MINIMUM_PLANNER_SPEED, 0.05));    // mm/s
 		json.put(LIMIT_LEFT, thisMachineNode.getDouble(LIMIT_LEFT, -325));    // mm
@@ -452,6 +461,9 @@ public class PlotterSettings {
 		thisMachineNode.putBoolean(HANDLE_SMALL_SEGMENTS, 	json.getBoolean(HANDLE_SMALL_SEGMENTS));
 		thisMachineNode.putDouble(MIN_SEGMENT_LENGTH, 		json.getDouble(MIN_SEGMENT_LENGTH));
 		thisMachineNode.putDouble(MAX_ACCELERATION, 		json.getDouble(MAX_ACCELERATION));
+		thisMachineNode.putBoolean(POSITION_MOTION_ENABLED, json.getBoolean(POSITION_MOTION_ENABLED));
+		thisMachineNode.put(POSITION_SPEED_PERCENTAGES, json.getString(POSITION_SPEED_PERCENTAGES));
+		thisMachineNode.put(POSITION_ACCELERATION_PERCENTAGES, json.getString(POSITION_ACCELERATION_PERCENTAGES));
 		thisMachineNode.putDouble(MIN_ACCELERATION, 		json.getDouble(MIN_ACCELERATION));
 		thisMachineNode.putDouble(MINIMUM_PLANNER_SPEED, 	json.getDouble(MINIMUM_PLANNER_SPEED));
 		thisMachineNode.putDouble(LIMIT_LEFT, 				json.getDouble(LIMIT_LEFT));
@@ -508,6 +520,10 @@ public class PlotterSettings {
 		return json.toString();
 	}
 
+	public PlotterProfile getPlotterProfile() {
+		return plotterProfile;
+	}
+
 	/**
 	 * @param key the key to look up
 	 * @return true if the value of this key is the same as the value of the previous ancestor.
@@ -546,7 +562,7 @@ public class PlotterSettings {
 	 * @return the formatted string
 	 */
 	public String getTravelToString(double x, double y) {
-		return "G0 " + getPosition(x, y);
+		return plotterProfile.getTravelToString(x, y);
 	}
 
 	/**
@@ -556,65 +572,26 @@ public class PlotterSettings {
 	 * @return the formatted string
 	 */
 	public String getDrawToString(double x, double y) {
-		return "G1 " + getPosition(x, y);
-	}
-
-	private static String getPosition(double x, double y) {
-		return "X" + StringHelper.formatDouble(x)
-			+ " Y" + StringHelper.formatDouble(y);
+		return plotterProfile.getDrawToString(x, y);
 	}
 
 	public String getPenUpString() {
-		return getString2(PEN_UP_GCODE,getListOfVariables());
+		return plotterProfile.getPenUpString();
 	}
 
 	public String getPenDownString() {
-		return getString2(PEN_DOWN_GCODE,getListOfVariables());
-	}
-
-	private String [] getListOfVariables() {
-		return new String[] {
-				String.valueOf(getDouble(PEN_ANGLE_UP)),
-				String.valueOf(getDouble(PEN_ANGLE_UP_TIME)),
-				String.valueOf(getDouble(FEED_RATE_TRAVEL)),
-				String.valueOf(getDouble(PEN_ANGLE_DOWN)),
-				String.valueOf(getDouble(PEN_ANGLE_DOWN_TIME)),
-				String.valueOf(getDouble(FEED_RATE_DRAW))
-		};
-	}
-
-	/**
-	 * Get a string with parameters replaced.
-	 * @param key the key to look up
-	 * @param params the parameters to replace in the string
-	 * @return the formatted string
-	 */
-	private String getString2(String key,String [] params) {
-		String modified = getString(key);
-		int n=1;
-		for(String p : params) {
-			modified = modified.replaceAll("%"+n, p);
-			++n;
-		}
-		return modified;
+		return plotterProfile.getPenDownString();
 	}
 
 	public String getToolChangeString(int toolNumber) {
-		String colorName = getColorName(toolNumber & 0xFFFFFF);
-		return "M0 Ready " + colorName + " and click";
-	}
-
-	private static String getColorName(int toolNumber) {
-		String name = W3CColorNames.get(new Color(toolNumber));
-		if(name==null) name = "0x" + StringHelper.paddedHex(toolNumber); // display unknown RGB value as hex
-		return name;
+		return plotterProfile.getToolChangeString(toolNumber);
 	}
 
 	/**
 	 * @return the string to send to the plotter to find home.
 	 */
 	public String getFindHomeString() {
-		return getString(FIND_HOME_GCODE);
+		return plotterProfile.getFindHomeString();
 	}
 
     /**

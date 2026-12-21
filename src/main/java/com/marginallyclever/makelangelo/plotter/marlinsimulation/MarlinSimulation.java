@@ -2,6 +2,9 @@ package com.marginallyclever.makelangelo.plotter.marlinsimulation;
 
 
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
+import com.marginallyclever.makelangelo.plotter.plottersettings.MachineCoordinateTransform;
+import com.marginallyclever.makelangelo.plotter.plottersettings.PositionDependentMotion;
+import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +27,7 @@ public class MarlinSimulation {
 	
 	private final Vector3d poseNow = new Vector3d();
 	private final PlotterSettings settings;
+	private final Paper paper;
 	private double timeSum;
 	private final LinkedList<MarlinSimulationBlock> queue = new LinkedList<>();
 	
@@ -54,12 +58,29 @@ public class MarlinSimulation {
 	private final double [] maxJerk;
 	
 	public MarlinSimulation(PlotterSettings settings) {
+		this(settings, new Paper());
+	}
+
+	public MarlinSimulation(PlotterSettings settings, Paper paper) {
 		this.settings = settings;
+		this.paper = paper;
 		XMAX = settings.getDouble(PlotterSettings.LIMIT_RIGHT);
 		XMIN = settings.getDouble(PlotterSettings.LIMIT_LEFT);
 		YMAX = settings.getDouble(PlotterSettings.LIMIT_TOP);
 		maxJerk = settings.getDoubleArray(PlotterSettings.MAX_JERK);
 		MINIMUM_PLANNER_SPEED =  settings.getDouble(PlotterSettings.MINIMUM_PLANNER_SPEED);
+	}
+
+	private void bufferPositionDependentLine(Point2d start, Point2d end, double feedRateMmPerMinute,
+											 double maxAcceleration, PositionDependentMotion positionMotion) {
+		if (!positionMotion.isEnabled()) {
+			bufferLine(new Vector3d(end.x, end.y, poseNow.z), feedRateMmPerMinute / 60.0, maxAcceleration);
+			return;
+		}
+		for (var segment : positionMotion.segmentMove(start, end, feedRateMmPerMinute)) {
+			bufferLine(new Vector3d(segment.end().x, segment.end().y, poseNow.z),
+					segment.feedRateMmPerMinute() / 60.0, segment.accelerationMmPerSecondSquared());
+		}
 	}
 	
 	/**
@@ -521,20 +542,18 @@ public class MarlinSimulation {
 	public void historyAction(Turtle t,SegmentFunction consumer) {
 		MarlinSimulationBlock.counter=0;
 
-		double perSecond = 1.0/60.0;
-
-		double travelFeedrate = settings.getDouble(PlotterSettings.FEED_RATE_TRAVEL) * perSecond;
-		double drawFeedRate = settings.getDouble(PlotterSettings.FEED_RATE_DRAW) * perSecond;
 		double penLiftTime = settings.getDouble(PlotterSettings.PEN_ANGLE_UP_TIME);
 		double penLowerTime = settings.getDouble(PlotterSettings.PEN_ANGLE_DOWN_TIME);
 		double maxAcceleration = settings.getDouble(PlotterSettings.MAX_ACCELERATION);
+		PositionDependentMotion positionMotion = new PositionDependentMotion(settings);
 		double upAngle = settings.getDouble(PlotterSettings.PEN_ANGLE_UP);
 		double downAngle = settings.getDouble(PlotterSettings.PEN_ANGLE_DOWN);
 
-		Point2d home = settings.getHome();
+		Point2d home = MachineCoordinateTransform.fromSettings(settings, paper).getOrigin();
 		double lx=home.x;
 		double ly=home.y;
 		poseNow.set(lx,ly,upAngle);
+		Point2d currentPosition = new Point2d(home);
 		queue.clear();
 		int bufferSize = settings.getInteger(PlotterSettings.BLOCK_BUFFER_SIZE);
 
@@ -543,11 +562,15 @@ public class MarlinSimulation {
 				if(line.isEmpty()) continue;
 				var iter = line.iterator();
 				Point2d p = iter.next();
-				bufferLine(new Vector3d(p.x,p.y,upAngle),travelFeedrate,maxAcceleration);
+				bufferPositionDependentLine(currentPosition, p, settings.getDouble(PlotterSettings.FEED_RATE_TRAVEL),
+						maxAcceleration, positionMotion);
+				currentPosition.set(p);
 				bufferLine(new Vector3d(p.x,p.y,downAngle),penLowerTime,maxAcceleration);
 				while(iter.hasNext()) {
 					p = iter.next();
-					bufferLine(new Vector3d(p.x,p.y,downAngle),drawFeedRate,maxAcceleration);
+					bufferPositionDependentLine(currentPosition, p, settings.getDouble(PlotterSettings.FEED_RATE_DRAW),
+							maxAcceleration, positionMotion);
+					currentPosition.set(p);
 				}
 				bufferLine(new Vector3d(p.x,p.y,upAngle),penLiftTime,maxAcceleration);
 			}
