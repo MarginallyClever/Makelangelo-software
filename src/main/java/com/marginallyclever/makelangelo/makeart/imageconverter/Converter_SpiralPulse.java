@@ -8,7 +8,6 @@ import com.marginallyclever.makelangelo.makeart.imagefilter.FilterDesaturate;
 import com.marginallyclever.makelangelo.makeart.turtletool.CropTurtle;
 import com.marginallyclever.makelangelo.makeart.turtletool.WaveByIntensity;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,7 +78,7 @@ public class Converter_SpiralPulse extends ImageConverter {
 		FilterDesaturate bw = new FilterDesaturate(myImage);
 		TransformedImage img = bw.filter();
 
-		double toolDiameter = settings.getDouble(PlotterSettings.DIAMETER);
+		double toolDiameter = pen.diameter();
 
 		double maxr;
 
@@ -102,7 +101,7 @@ public class Converter_SpiralPulse extends ImageConverter {
 		double ringSize = spacing;
 
 		var origin = new Turtle();
-		origin.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		origin.setStroke(Color.BLACK,pen.diameter());
 
 		var wave = new WaveByIntensity(img,halfWaveHeight,sampleRate,zigDensity);
 

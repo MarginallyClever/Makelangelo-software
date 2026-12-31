@@ -13,7 +13,6 @@ import com.marginallyclever.makelangelo.applicationsettings.MetricsPreferences;
 import com.marginallyclever.makelangelo.donatelloimpl.DockableEditNodePanel;
 import com.marginallyclever.makelangelo.donatelloimpl.DonatelloDropTarget;
 import com.marginallyclever.makelangelo.editorcontext.EditorContext;
-import com.marginallyclever.makelangelo.makeart.io.SaveGCode;
 import com.marginallyclever.makelangelo.makeart.io.TurtleFactory;
 import com.marginallyclever.makelangelo.makeart.turtlegenerator.TurtleGeneratorFactory;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
@@ -321,7 +320,7 @@ public class MainFrame extends JFrame {
         try {
             int head = previewPanel.getRangeBottom();
             int tail = previewPanel.getRangeTop();
-            SaveGCode save = new SaveGCode();
+            SaveGCodeDialog save = new SaveGCodeDialog();
             save.run(editorContext.getTurtle(), getEditorContext().getPlotter(), this, head, tail);
         } catch(Exception e) {
             logger.error("Error while exporting the gcode", e);

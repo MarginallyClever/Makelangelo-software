@@ -1,13 +1,9 @@
-package com.marginallyclever.makelangelo.makeart.io;
+package com.marginallyclever.makelangelo.plotter.gcode;
 
+import com.marginallyclever.makelangelo.turtle.TurtleSaver;
 import com.marginallyclever.convenience.helpers.StringHelper;
 import com.marginallyclever.makelangelo.MakelangeloVersion;
-import com.marginallyclever.makelangelo.Translator;
-import com.marginallyclever.makelangelo.makeart.turtletool.TrimTurtle;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.Plotter;
-import com.marginallyclever.makelangelo.plotter.plottercontrols.MarlinPlotterPanel;
-import com.marginallyclever.makelangelo.plotter.plottercontrols.ProgramPanel;
 import com.marginallyclever.makelangelo.plotter.plottersettings.MachineCoordinateTransform;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PositionDependentMotion;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterProfile;
@@ -15,11 +11,9 @@ import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Line2d;
 import com.marginallyclever.makelangelo.turtle.StrokeLayer;
 import com.marginallyclever.makelangelo.turtle.Turtle;
-import org.apache.commons.io.FilenameUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.vecmath.Point2d;
 import java.awt.geom.Rectangle2D;
@@ -28,81 +22,35 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Save the {@link ProgramPanel} instruction buffer to a gcode file of the user's choosing.
- * Relies on {@link MarlinPlotterPanel} to translate the instructions into gcode.
+ * Translate a {@link Turtle} into gcode for one specific plotter.
  * @author Dan Royer
  * @since 7.28.0
  */
 public class SaveGCode implements TurtleSaver {
 	private static final Logger logger = LoggerFactory.getLogger(SaveGCode.class);
 
-	private final JFileChooser fc = new JFileChooser();
+	public static final FileNameExtensionFilter FILTER = new FileNameExtensionFilter("GCode", "gcode");
 
-	public SaveGCode() {
-		FileNameExtensionFilter filter = new FileNameExtensionFilter("GCode", "gcode");
-		fc.addChoosableFileFilter(filter);
-		// do not allow wild card (*.*) file extensions
-		fc.setAcceptAllFileFilterUsed(false);
-	}
+	private final PlotterSettings settings;
+	private final Paper paper;
 
-	public SaveGCode(String lastDir) {
-		// remember the last path used, if any
-		fc.setCurrentDirectory((lastDir==null?null : new File(lastDir)));
-	}
-
-    /**
-     * <p>Run the save dialog and save the file if the user approves.</p>
-     * <p>TODO why is this dialog all the way down in the SaveGCode class?  it should be in SaveFileAction, maybe.</p>
-     * @param turtle the turtle to save
-     * @param plotter the plotter that will translate the turtle to gcode.
-     * @param parent the parent frame for the file dialog.
-     * @param trimHead number of points to trim from the start of the turtle.
-     * @param trimTail number of points to trim from the end of the turtle.
-     * @throws Exception if saving the file fails.
-     */
-	public void run(Turtle turtle, Plotter plotter, JFrame parent, int trimHead, int trimTail) throws Exception {
-		// make this file chooser remember the path used by the last file chooser.
-		var fc2 = TurtleFactory.getSaveFileChooser();
-		fc.setCurrentDirectory(fc2.getCurrentDirectory());
-
-		if (fc.showSaveDialog(parent) == JFileChooser.APPROVE_OPTION) {
-			String selectedFile = fc.getSelectedFile().getAbsolutePath();
-			String fileWithExtension = addExtension(selectedFile,((FileNameExtensionFilter)fc.getFileFilter()).getExtensions());
-			logger.debug("File selected by user: {}", fileWithExtension);
-
-			Turtle skinnyTurtle = TrimTurtle.run(turtle, trimHead, trimTail);
-
-			int count = countTurtleToolChanges(skinnyTurtle);
-			if(count>1) {
-				maybeSaveSeparateFiles(count,fileWithExtension, skinnyTurtle, plotter,parent);
-			} else {
-				saveOneFile(fileWithExtension, skinnyTurtle, plotter);
-			}
-		}
-
-		fc2.setCurrentDirectory(fc.getCurrentDirectory());
+	/**
+	 * @param settings the plotter that will run the gcode.
+	 */
+	public SaveGCode(PlotterSettings settings) {
+		this(settings,null);
 	}
 
 	/**
-	 * Offer to split the gcode file into one file per tool change, which is probably one per color.
-	 * @param count number of tool changes detected
-	 * @param fileWithExtension the user's desired filename.
-	 * @param turtle the source turtle containing many tool changes.
-	 * @param plotter the plotter that will translate the turtle to gcode.
-	 * @param parent the parent frame for the confirmation dialog.
-	 * @throws Exception if saving the file fails.
+	 * @param settings the plotter that will run the gcode.
+	 * @param paper where the paper is on the plotter.  May be null.
 	 */
-	private void maybeSaveSeparateFiles(int count,String fileWithExtension, Turtle turtle, Plotter plotter, JFrame parent) throws Exception {
-		String title = Translator.get("SaveGCode.splitGCodeTitle");
-		String query = Translator.get("SaveGCode.splitGCodeQuestion",new String[]{Integer.toString(count)});
-		int n = JOptionPane.showConfirmDialog(parent, query, title, JOptionPane.YES_NO_OPTION);
-		if(n==JOptionPane.NO_OPTION) {
-			saveOneFile(fileWithExtension, turtle, plotter);
-		} else if(n==JOptionPane.YES_OPTION) {
-			saveSeparateFiles(fileWithExtension, turtle, plotter);
-		}
+	public SaveGCode(PlotterSettings settings, Paper paper) {
+		this.settings = Objects.requireNonNull(settings, "settings");
+		this.paper = paper;
 	}
 
 	/**
@@ -110,11 +58,10 @@ public class SaveGCode implements TurtleSaver {
 	 * FILE-1.EXT, FILE-2.EXT, ..., FILE-N.EXT as required.
 	 * @param fileWithExtension the absolute path of the file to save
 	 * @param turtle the turtle to split and save
-	 * @param plotter the plotter reference for generating the gcode.
 	 * @return a list of the names of each file created.
 	 * @throws Exception
 	 */
-	protected List<String> saveSeparateFiles(String fileWithExtension, Turtle turtle, Plotter plotter) throws Exception {
+	public List<String> saveSeparateFiles(String fileWithExtension, Turtle turtle) throws Exception {
 		// split filename.ext.  New format will be filename-n.ext
 		int last = fileWithExtension.lastIndexOf(".");
 		String ext = fileWithExtension.substring(last);
@@ -126,51 +73,34 @@ public class SaveGCode implements TurtleSaver {
 		for( Turtle split : list ) {
 			++i;
 			String newFileName = fileWithoutExtension+"-"+Integer.toString(i)+ext;
-			saveOneFile(newFileName,split,plotter);
+			saveOneFile(newFileName,split);
 			filesCreated.add(newFileName);
 		}
 		return filesCreated;
 	}
 
-	private int countTurtleToolChanges(Turtle turtle) {
-		return turtle.getLayers().size();
-	}
-
-	private String addExtension(String name, String [] extensions) {
-		for( String e : extensions ) {
-			if(FilenameUtils.getExtension(name).equalsIgnoreCase(e)) return name;
-		}
-		
-		return name + "." + extensions[0];
-	}
-		
-	protected void saveOneFile(String filename, Turtle turtle, Plotter robot) throws Exception {
+	public void saveOneFile(String filename, Turtle turtle) throws Exception {
 		logger.debug("saving...");
 		try (FileOutputStream stream = new FileOutputStream(filename)) {
-			save(stream, turtle, robot.getSettings(), robot.getPaper());
+			save(stream, turtle);
 		}
 		logger.debug("done.");
 	}
 
 	@Override
 	public FileNameExtensionFilter getFileNameFilter() {
-		return new FileNameExtensionFilter("GCode", "gcode");
+		return FILTER;
 	}
 
 	/**
 	 * Save a turtle to a stream
 	 * @param outputStream destination of path
 	 * @param turtle source of path
-	 * @param settings plotter settings
 	 * @return true if save successful.
 	 * @throws Exception if save failed.
 	 */
 	@Override
-	public boolean save(OutputStream outputStream, Turtle turtle, PlotterSettings settings) throws Exception {
-		return save(outputStream, turtle, settings, null);
-	}
-
-	public boolean save(OutputStream outputStream, Turtle turtle, PlotterSettings settings, Paper paper) throws Exception {
+	public boolean save(OutputStream outputStream, Turtle turtle) throws Exception {
 		PlotterProfile profile = settings.getPlotterProfile();
 		PositionDependentMotion positionMotion = new PositionDependentMotion(settings);
 		MachineCoordinateTransform transform = paper == null

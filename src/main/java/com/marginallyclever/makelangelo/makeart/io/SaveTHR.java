@@ -1,7 +1,7 @@
 package com.marginallyclever.makelangelo.makeart.io;
 
+import com.marginallyclever.makelangelo.turtle.TurtleSaver;
 import com.marginallyclever.makelangelo.MakelangeloVersion;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +28,7 @@ public class SaveTHR implements TurtleSaver {
      * see <a href="http://paulbourke.net/dataformats/dxf/min3d.html">paulbourke.net</a> for details
      */
 	@Override
-	public boolean save(OutputStream outputStream, Turtle turtle, PlotterSettings settings) throws Exception {
+	public boolean save(OutputStream outputStream, Turtle turtle) throws Exception {
 		logger.debug("saving...");
 
 		Rectangle2D.Double dim = turtle.getBounds();

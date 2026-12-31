@@ -5,6 +5,7 @@ import com.marginallyclever.makelangelo.MainFrame;
 import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.io.OpenFileChooser;
 import com.marginallyclever.makelangelo.makeart.io.TurtleFactory;
+import com.marginallyclever.makelangelo.plotter.gcode.LoadGCode;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import com.marginallyclever.util.PreferencesHelper;
 import org.slf4j.Logger;
@@ -32,7 +33,9 @@ public class ImportFileAction extends NamedAbstractAction {
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        JFileChooser fileChooser = TurtleFactory.getLoadFileChooser();
+        var context = frame.getEditorContext();
+        LoadGCode loadGCode = new LoadGCode(context.getPlotter().getSettings(), context.getPaper());
+        JFileChooser fileChooser = TurtleFactory.createLoadFileChooser(loadGCode);
         // load the last path from preferences
         Preferences preferences = PreferencesHelper.getPreferenceNode(PreferencesHelper.MakelangeloPreferenceKey.FILE);
         String lastPath = preferences.get(OpenFileChooser.KEY_PREFERENCE_LOAD_PATH, FileAccess.getWorkingDirectory());
@@ -48,7 +51,7 @@ public class ImportFileAction extends NamedAbstractAction {
             // commit the load
             try {
                 Turtle sum = frame.getEditorContext().getTurtle();
-                sum.add(TurtleFactory.load(filename, frame.getEditorContext().getPlotter().getSettings(), frame.getEditorContext().getPaper()));
+                sum.add(TurtleFactory.load(filename, loadGCode));
                 frame.getEditorContext().setTurtle(sum);
             } catch(Exception e1) {
                 logger.error("Failed to load {}", filename, e1);

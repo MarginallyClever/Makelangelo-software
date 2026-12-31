@@ -1,4 +1,4 @@
-package com.marginallyclever.makelangelo.makeart.io;
+package com.marginallyclever.makelangelo.plotter.gcode;
 
 import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.turtletool.TrimTurtle;
@@ -88,7 +88,7 @@ class SaveGCodeTest {
         paper.setPaperSize(200, 400, 0, 0);
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        new SaveGCode().save(output, simpleMoves(), settings, paper);
+        new SaveGCode(settings, paper).save(output, simpleMoves());
         String gcode = output.toString(StandardCharsets.UTF_8);
 
         Assertions.assertTrue(gcode.contains(";MINX:85.000\n;MINY:-207.000"));
@@ -114,7 +114,7 @@ class SaveGCodeTest {
         turtle.jumpTo(-100, 0);
         turtle.moveTo(100, 0);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        new SaveGCode().save(output, turtle, settings, new Paper());
+        new SaveGCode(settings, new Paper()).save(output, turtle);
         String gcode = output.toString(StandardCharsets.UTF_8);
 
         Assertions.assertTrue(gcode.contains("M203 X2700.0 Y2700.0"));
@@ -126,8 +126,6 @@ class SaveGCodeTest {
 
     private void verifySavedFile(Turtle turtle, String expectedFilename) throws Exception {
         // given
-        SaveGCode saveGCode = new SaveGCode();
-
         File fileTemp = File.createTempFile("unit", null);
         // no need for a try/finally to delete a temp file.
 
@@ -137,7 +135,7 @@ class SaveGCodeTest {
         settings.setDouble(PlotterSettings.PEN_ANGLE_DOWN_TIME,50);
 
         // when
-        saveGCode.saveOneFile(fileTemp.getAbsolutePath(), turtle, plotter);
+        new SaveGCode(settings, plotter.getPaper()).saveOneFile(fileTemp.getAbsolutePath(), turtle);
         // then
         compareExpectedToActual(expectedFilename, fileTemp);
     }
@@ -160,7 +158,6 @@ class SaveGCodeTest {
     public void saveMultiColorManyFile() throws Exception {
         // given
         Turtle turtle = multiColorsMoves();
-        SaveGCode saveGCode = new SaveGCode();
 
         List<String> files = null;
 
@@ -176,7 +173,7 @@ class SaveGCodeTest {
             settings.setDouble(PlotterSettings.PEN_ANGLE_DOWN_TIME,50);
 
             // when
-            files = saveGCode.saveSeparateFiles(fileTemp.getAbsolutePath(), turtle, plotter);
+            files = new SaveGCode(settings, plotter.getPaper()).saveSeparateFiles(fileTemp.getAbsolutePath(), turtle);
             // then
             compareExpectedToActual("/gcode/save_multi_colors-1.gcode", new File(files.get(0)));
             compareExpectedToActual("/gcode/save_multi_colors-2.gcode", new File(files.get(1)));
@@ -201,7 +198,6 @@ class SaveGCodeTest {
         // given
         Turtle before = multiColorsMoves();
 
-        SaveGCode saveGCode = new SaveGCode();
         var after = TrimTurtle.run(before, 9, 20);
 
         File fileTemp = File.createTempFile("unit", ".gcode");
@@ -210,7 +206,7 @@ class SaveGCodeTest {
         settings.setDouble(PlotterSettings.PEN_ANGLE_UP_TIME,50);
         settings.setDouble(PlotterSettings.PEN_ANGLE_DOWN_TIME,50);
 
-        saveGCode.saveOneFile(fileTemp.getAbsolutePath(), after, plotter);
+        new SaveGCode(settings, plotter.getPaper()).saveOneFile(fileTemp.getAbsolutePath(), after);
         compareExpectedToActual("/gcode/save_subsection.gcode", fileTemp);
     }
 }

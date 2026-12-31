@@ -124,6 +124,8 @@ public final class PreferencesHelper {
 	 */
 	@SuppressWarnings("unchecked")
 	public static <P extends Preferences> P getPreferenceNode(MakelangeloPreferenceKey key) {
+		// Some classes read preferences while they are being loaded, which may be before the app calls start().
+		if(CLASS_TO_PREFERENCE_NODE_MAP == null) start();
 		return (P) CLASS_TO_PREFERENCE_NODE_MAP.get(key);
 	}
 

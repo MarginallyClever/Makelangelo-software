@@ -8,7 +8,6 @@ import com.marginallyclever.makelangelo.makeart.imagefilter.FilterDesaturate;
 import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.donatello.select.SelectDouble;
 import com.marginallyclever.donatello.select.SelectOneOfMany;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 
 import javax.vecmath.Point2d;
@@ -80,7 +79,7 @@ public class Converter_Moire extends ImageConverter {
 		line.setAmplitude(0.4);
 		
 		double CUTOFF = 1.0/255.0;
-		double iterStepSize = 0.002;//machine.getDouble(PlotterSettings.DIAMETER)/2;
+		double iterStepSize = 0.002;//pen.diameter()/2;
 		
 		// examine the line once.  all Z values will be in the range 0...1
 		ArrayList<Double> zList = new ArrayList<>();
@@ -217,7 +216,7 @@ public class Converter_Moire extends ImageConverter {
 		Point2d b = new Point2d();
 		
 		turtle = new Turtle();
-		turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		turtle.setStroke(Color.BLACK,pen.diameter());
 
 		if (direction == 0) {
 			// horizontal

@@ -11,7 +11,6 @@ import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.donatello.select.SelectBoolean;
 import com.marginallyclever.donatello.select.SelectReadOnlyText;
 import com.marginallyclever.donatello.select.SelectSlider;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,7 +75,7 @@ public class Converter_CMYK_Circles extends ImageConverter {
 		cmyk.filter();
 		
 		turtle = new Turtle();
-		turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		turtle.setStroke(Color.BLACK,pen.diameter());
 
 		// remove extra change color at the start of the turtle
 		turtle.getLayers().clear();
@@ -156,7 +155,7 @@ public class Converter_CMYK_Circles extends ImageConverter {
 	private void drawCircle(double x,double y,double r) {
 		double circumference = Math.ceil(Math.PI*r*2.0);
 		Turtle t = new Turtle();
-		t.setStroke(turtle.getColor(),settings.getDouble(PlotterSettings.DIAMETER));
+		t.setStroke(turtle.getColor(),pen.diameter());
 		t.jumpTo(x+r,y+0);
 		for(int i=0;i<circumference;++i) {
 			double v = 2.0*Math.PI * (double)i/circumference;

@@ -1,6 +1,7 @@
 package com.marginallyclever.makelangelo.plotter.plottersettings;
 
 
+import com.marginallyclever.makelangelo.turtle.Pen;
 import com.marginallyclever.makelangelo.plotter.plotterrenderer.PlotterRendererFactory;
 import com.marginallyclever.util.PreferencesHelper;
 import org.json.JSONObject;
@@ -234,6 +235,13 @@ public class PlotterSettings {
 	protected void setRobotUID(String robotUID) {
 		this.robotUID = robotUID;
 		json.put("robotUID", robotUID);
+	}
+
+	/**
+	 * @return the pen in this plotter, as seen by code that makes art.
+	 */
+	public Pen getPen() {
+		return new Pen(getDouble(DIAMETER));
 	}
 
 	/**

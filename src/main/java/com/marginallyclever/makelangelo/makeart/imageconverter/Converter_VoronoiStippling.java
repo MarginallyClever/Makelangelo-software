@@ -7,7 +7,6 @@ import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.TransformedImage;
 import com.marginallyclever.makelangelo.makeart.turtletool.InfillTurtle;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 
 import java.awt.*;
@@ -43,14 +42,14 @@ public class Converter_VoronoiStippling extends Converter_Voronoi {
 	@Override
 	public void resume() {
 		turtle = new Turtle();
-		turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		turtle.setStroke(Color.BLACK,pen.diameter());
 		fireConversionFinished();
 	}
 
 	@Override
 	public void start(Paper paper, TransformedImage image) {
 		turtle = new Turtle();
-		turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		turtle.setStroke(Color.BLACK,pen.diameter());
 		super.start(paper, image);
 	}
 
@@ -114,10 +113,10 @@ public class Converter_VoronoiStippling extends Converter_Voronoi {
 
 		int detail = (int)Math.max(4, Math.min(20,Math.ceil((r) * Math.PI * 2.0)));
 
-		double radius = r - settings.getDouble(PlotterSettings.DIAMETER) / 2.0;
+		double radius = r - pen.diameter() / 2.0;
 
 		Turtle circle = new Turtle();
-		circle.setStroke(turtle.getColor(),settings.getDouble(PlotterSettings.DIAMETER));
+		circle.setStroke(turtle.getColor(),pen.diameter());
 		for(int j = 0; j <= detail; ++j) {
 			double v = (double)j * 2.0 * Math.PI / (double)detail;
 			double newX = x + Math.cos(v) * radius;

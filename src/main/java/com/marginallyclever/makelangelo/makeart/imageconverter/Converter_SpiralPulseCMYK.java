@@ -8,7 +8,6 @@ import com.marginallyclever.makelangelo.makeart.imagefilter.FilterCMYK;
 import com.marginallyclever.makelangelo.makeart.turtletool.CropTurtle;
 import com.marginallyclever.makelangelo.makeart.turtletool.WaveByIntensity;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,7 +78,7 @@ public class Converter_SpiralPulseCMYK extends ImageConverter {
 		cmyk.filter();
 
 		turtle = new Turtle();
-		turtle.setStroke(Color.BLACK, settings.getDouble(PlotterSettings.DIAMETER));
+		turtle.setStroke(Color.BLACK, pen.diameter());
 
 		outputChannel(cmyk.getY(), Color.YELLOW);
 		outputChannel(cmyk.getC(), Color.CYAN);
@@ -91,7 +90,7 @@ public class Converter_SpiralPulseCMYK extends ImageConverter {
 
 	private void outputChannel(TransformedImage img,Color channel) {
 		Turtle newTurtle = new Turtle();
-		newTurtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		newTurtle.setStroke(Color.BLACK,pen.diameter());
 
 		double toolDiameter = newTurtle.getDiameter();
 

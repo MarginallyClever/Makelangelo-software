@@ -5,6 +5,7 @@ import com.marginallyclever.makelangelo.RecentFiles;
 import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.io.LoadFilePanel;
 import com.marginallyclever.makelangelo.makeart.io.OpenFileChooser;
+import com.marginallyclever.makelangelo.plotter.gcode.LoadGCode;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,7 +58,7 @@ public class LoadFileAction extends AbstractAction {
             openFile(filePath);
             return;
         }
-        OpenFileChooser openFileChooser = new OpenFileChooser(SwingUtilities.getWindowAncestor((Component)e.getSource()));
+        OpenFileChooser openFileChooser = new OpenFileChooser(SwingUtilities.getWindowAncestor((Component)e.getSource()), new LoadGCode());
         openFileChooser.setOpenListener(this::openFile);
         openFileChooser.chooseFile();
     }
@@ -66,7 +67,9 @@ public class LoadFileAction extends AbstractAction {
         if(filename == null || filename.trim().isEmpty()) throw new InvalidParameterException("filename cannot be empty");
 
         try {
-            LoadFilePanel loader = new LoadFilePanel(frame.getEditorContext().getPaper(),frame.getEditorContext().getPlotter().getSettings(), filename);
+            var paper = frame.getEditorContext().getPaper();
+            var settings = frame.getEditorContext().getPlotter().getSettings();
+            LoadFilePanel loader = new LoadFilePanel(paper, settings.getPen(), filename, new LoadGCode(settings, paper));
             loader.addActionListener(e -> frame.getEditorContext().setTurtle((Turtle)(e.getSource())));
 
             if (loader.onNewFilenameChosen(filename)) {

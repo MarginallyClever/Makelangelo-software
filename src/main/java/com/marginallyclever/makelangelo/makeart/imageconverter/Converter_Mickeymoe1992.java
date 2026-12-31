@@ -7,7 +7,6 @@ import com.marginallyclever.makelangelo.makeart.TransformedImage;
 import com.marginallyclever.makelangelo.makeart.imagefilter.FilterDesaturate;
 import com.marginallyclever.makelangelo.makeart.turtletool.ReorderHelper;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 
 import javax.vecmath.Point2d;
@@ -82,7 +81,7 @@ public class Converter_Mickeymoe1992 extends ImageConverter {
         py = rect.getMinY();
 
         turtle = new Turtle();
-        turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+        turtle.setStroke(Color.BLACK,pen.diameter());
 
         extractContours(ffm, minSpacing,d);
 
@@ -114,13 +113,13 @@ public class Converter_Mickeymoe1992 extends ImageConverter {
             }
         }
 
-        Turtle sum = new Turtle(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+        Turtle sum = new Turtle(Color.BLACK,pen.diameter());
         var reorderHelper = new ReorderHelper();
 
         // Build levels spaced by `spacing`
         double step = Math.clamp(spacing,1,50);
         for (double level = min; level <= max; level += step) {
-            turtle = new Turtle(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+            turtle = new Turtle(Color.BLACK,pen.diameter());
             marchingSquares(T,level);
             turtle.scale(d,d);
             // marching squares makes a mess.  sort them into neat lines.

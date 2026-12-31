@@ -1,6 +1,6 @@
 package com.marginallyclever.makelangelo.makeart.io;
 
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
+import com.marginallyclever.makelangelo.turtle.TurtleSaver;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,7 +35,7 @@ public class SaveBitmap implements TurtleSaver {
 	}
 
 	@Override
-	public boolean save(OutputStream outputStream, Turtle myTurtle, PlotterSettings settings) throws Exception {
+	public boolean save(OutputStream outputStream, Turtle myTurtle) throws Exception {
 		logger.debug("saving {}...",extension);
 
 		Rectangle2D r = myTurtle.getBounds();

@@ -1,4 +1,4 @@
-package com.marginallyclever.makelangelo.makeart.io;
+package com.marginallyclever.makelangelo.plotter.gcode;
 
 import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.turtletool.ReorderTurtleAction;
@@ -7,6 +7,7 @@ import com.marginallyclever.makelangelo.makeart.turtlegenerator.Generator_Truche
 import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettingsManager;
+import com.marginallyclever.makelangelo.makeart.io.TurtleFactory;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import com.marginallyclever.util.PreferencesHelper;
 import org.junit.jupiter.api.Assertions;
@@ -60,13 +61,13 @@ public class SaveAndLoadGCodeTest {
         original.jumpTo(10, 20);
         original.moveTo(30, 40);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        new SaveGCode().save(output, original, settings, paper);
+        new SaveGCode(settings, paper).save(output, original);
 
         File file = File.createTempFile("origin", ".gcode");
         try {
             Files.write(file.toPath(), output.toByteArray());
-            Turtle profileFree = TurtleFactory.load(file.getAbsolutePath());
-            Turtle profileAware = TurtleFactory.load(file.getAbsolutePath(), settings, paper);
+            Turtle profileFree = TurtleFactory.load(file.getAbsolutePath(), new LoadGCode());
+            Turtle profileAware = TurtleFactory.load(file.getAbsolutePath(), new LoadGCode(settings, paper));
 
             Assertions.assertEquals(original.generateHistory(), profileAware.generateHistory());
             Assertions.assertEquals(130, profileFree.getX());
@@ -88,9 +89,9 @@ public class SaveAndLoadGCodeTest {
             ReorderTurtleAction reorder = new ReorderTurtleAction();
             Turtle before = reorder.run(b2);
 
-            SaveGCode save = new SaveGCode();
+            SaveGCode save = new SaveGCode(PlotterSettingsManager.buildMakelangelo5());
             FileOutputStream fileOutputStream = new FileOutputStream(fileTemp);
-            save.save(fileOutputStream, before, PlotterSettingsManager.buildMakelangelo5());
+            save.save(fileOutputStream, before);
             fileOutputStream.close();
 
             LoadGCode load = new LoadGCode();

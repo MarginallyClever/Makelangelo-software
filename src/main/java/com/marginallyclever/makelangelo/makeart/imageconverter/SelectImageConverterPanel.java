@@ -6,9 +6,9 @@ import com.marginallyclever.makelangelo.makeart.imagefilter.FilterContrastAdjust
 import com.marginallyclever.makelangelo.makeart.io.LoadFilePanel;
 import com.marginallyclever.makelangelo.makeart.turtlegenerator.TurtleGeneratorHelper;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.preview.RenderListener;
 import com.marginallyclever.makelangelo.rangeslider.RangeSlider;
+import com.marginallyclever.makelangelo.turtle.Pen;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import com.marginallyclever.util.PreferencesHelper;
 import org.slf4j.Logger;
@@ -50,15 +50,15 @@ public class SelectImageConverterPanel extends JPanel implements RenderListener,
 	private final RangeSlider rangeSlider = new RangeSlider();
 	private static int rangeSliderMin = 0;
 	private static int rangeSliderMax = 255;
-	private final PlotterSettings myPlotterSettings;
+	private final Pen myPen;
 
 	private ImageConverter myConverter;
 	
-	public SelectImageConverterPanel(Paper paper, PlotterSettings plotterSettings, TransformedImage image) {
+	public SelectImageConverterPanel(Paper paper, Pen pen, TransformedImage image) {
 		super(new GridBagLayout());
 		myPaper = paper;
 		myImage = image;
-		myPlotterSettings = plotterSettings;
+		myPen = pen;
 
 		fillNames = getFillSelection();
 		styleNames = getStyleSelection();
@@ -231,7 +231,7 @@ public class SelectImageConverterPanel extends JPanel implements RenderListener,
 
 		if(myConverter != null) myConverter.removeImageConverterListener(this);
 		myConverter = converter;
-		myConverter.setPlotterSettings(myPlotterSettings);
+		myConverter.setPen(myPen);
 		myConverter.addImageConverterListener(this);
 
 		startConversion();

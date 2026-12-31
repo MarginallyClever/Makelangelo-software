@@ -1,6 +1,5 @@
-package com.marginallyclever.makelangelo.makeart.io;
+package com.marginallyclever.makelangelo.turtle;
 
-import com.marginallyclever.makelangelo.turtle.Turtle;
 
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.io.InputStream;

@@ -1,8 +1,8 @@
 package com.marginallyclever.makelangelo.makeart.io;
 
+import com.marginallyclever.makelangelo.turtle.TurtleSaver;
 import com.marginallyclever.convenience.ColorPalette;
 import com.marginallyclever.convenience.helpers.StringHelper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,7 +30,7 @@ public class SaveSVG implements TurtleSaver {
      * see <a href="http://paulbourke.net/dataformats/dxf/min3d.html">paulbourke.net</a> for details
      */
 	@Override
-	public boolean save(OutputStream outputStream, Turtle turtle, PlotterSettings settings) throws Exception {
+	public boolean save(OutputStream outputStream, Turtle turtle) throws Exception {
 		logger.debug("saving...");
 
 		Rectangle2D.Double dim= turtle.getBounds();

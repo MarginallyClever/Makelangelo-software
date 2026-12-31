@@ -1,7 +1,7 @@
 package com.marginallyclever.makelangelo.makeart.io;
 
+import com.marginallyclever.makelangelo.turtle.TurtleSaver;
 import com.marginallyclever.convenience.helpers.MathHelper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +26,7 @@ public class SaveDXF implements TurtleSaver {
 	}
 
 	@Override
-	public boolean save(OutputStream outputStream,Turtle turtle, PlotterSettings settings) throws Exception {
+	public boolean save(OutputStream outputStream,Turtle turtle) throws Exception {
 		logger.debug("saving...");
 
 		OutputStreamWriter out = new OutputStreamWriter(outputStream);

@@ -4,6 +4,7 @@ import com.marginallyclever.convenience.FileAccess;
 import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.imageconverter.SelectImageConverterPanel;
 import com.marginallyclever.util.PreferencesHelper;
+import com.marginallyclever.makelangelo.turtle.TurtleLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,14 +27,18 @@ public class OpenFileChooser {
     private final Component parent;
     private OpenListener openListener;
 
-    public OpenFileChooser(Component parent) {
+    /**
+     * @param parent the parent of the dialog.
+     * @param extraLoaders file formats to offer in addition to those in {@link TurtleFactory}.
+     */
+    public OpenFileChooser(Component parent, TurtleLoader... extraLoaders) {
         super();
 
         this.parent = parent;
 
         // add "all supported type" filter
         String[] allSupportedTypes = Stream.concat(
-                TurtleFactory.getLoadExtensions().stream()
+                TurtleFactory.getLoadExtensions(extraLoaders).stream()
                         .map(FileNameExtensionFilter::getExtensions)
                         .flatMap(Stream::of)
                 ,
@@ -42,7 +47,7 @@ public class OpenFileChooser {
         fileChooser.addChoosableFileFilter(new FileNameExtensionFilter(Translator.get("OpenFileChooser.AllSupportedFiles"), allSupportedTypes));
 
         // add all vector formats
-        for (FileNameExtensionFilter ff : TurtleFactory.getLoadExtensions()) {
+        for (FileNameExtensionFilter ff : TurtleFactory.getLoadExtensions(extraLoaders)) {
             fileChooser.addChoosableFileFilter(ff);
         }
 
