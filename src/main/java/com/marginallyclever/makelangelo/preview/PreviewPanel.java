@@ -1,14 +1,18 @@
 package com.marginallyclever.makelangelo.preview;
 
-import com.marginallyclever.makelangelo.ActionShowPenUpMoves;
+import com.marginallyclever.makelangelo.actions.ActionShowOrigin;
+import com.marginallyclever.makelangelo.actions.ActionShowPenUpMoves;
 import com.marginallyclever.makelangelo.MakeleangeloRangeSlider;
 import com.marginallyclever.makelangelo.Translator;
+import com.marginallyclever.makelangelo.actions.ActionShowWorkArea;
 import com.marginallyclever.makelangelo.actions.ZoomToFitMachineAction;
 import com.marginallyclever.makelangelo.applicationsettings.GFXPreferences;
+import com.marginallyclever.makelangelo.editorcontext.EditorContext;
 import com.marginallyclever.makelangelo.editorcontext.EditorContextListener;
+import com.marginallyclever.makelangelo.plotter.PlotterEvent;
+import com.marginallyclever.makelangelo.plotter.PlotterEventListener;
 import com.marginallyclever.makelangelo.makeart.io.LoadFilePanel;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.Plotter;
 import com.marginallyclever.makelangelo.plotter.plotterrenderer.PlotterRenderer;
 import com.marginallyclever.makelangelo.plotter.plotterrenderer.PlotterRendererFactory;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
@@ -31,10 +35,13 @@ import java.util.Objects;
 public class PreviewPanel extends JPanel implements EditorContextListener {
     private static final Logger logger = LoggerFactory.getLogger(PreviewPanel.class);
 
-    private final Plotter myPlotter = new Plotter();
-    private final Paper myPaper = new Paper();
-
+    private EditorContext editorContext;
     private final RenderPanel renderPanel = new RenderPanel();
+    private final PlotterEventListener plotterEventListener = event -> {
+        if (event.type == PlotterEvent.POSITION || event.type == PlotterEvent.POSITION_FEEDBACK) {
+            renderPanel.repaint();
+        }
+    };
     private final MakeleangeloRangeSlider rangeSlider = new MakeleangeloRangeSlider();
     private final Camera camera = new Camera();
     private final TurtleRenderFacade myTurtleRenderer = new TurtleRenderFacade();
@@ -44,19 +51,26 @@ public class PreviewPanel extends JPanel implements EditorContextListener {
     private boolean first = true;
 
     public PreviewPanel() {
+        this(new EditorContext());
+    }
+
+    public PreviewPanel(EditorContext editorContext) {
         super(new BorderLayout());
         setOpaque(true);
+        this.editorContext = editorContext;
 
         camera.addPropertyChangeListener((e)->{
             if(!first) return;
             // zoom to fit
-            new ZoomToFitMachineAction("", getCamera(), getPlotter()).actionPerformed(null);
+            new ZoomToFitMachineAction("", getCamera(), editorContext.getPlotter()).actionPerformed(null);
             first=false;
         });
 
         renderPanel.setCamera(camera);
-        renderPanel.addRenderListener(myPaper);
-        renderPanel.addRenderListener(myPlotter);
+        renderPanel.setPaper(editorContext.getPaper());
+        renderPanel.addRenderListener(editorContext.getPaper());
+        renderPanel.addRenderListener(editorContext.getPlotter());
+        editorContext.getPlotter().addPlotterEventListener(plotterEventListener);
         renderPanel.addRenderListener(myTurtleRenderer);
         addPlotterRendererToPreviewPanel();
 
@@ -66,15 +80,15 @@ public class PreviewPanel extends JPanel implements EditorContextListener {
         JToolBar toolBar = createToolBar();
         add(toolBar, BorderLayout.NORTH);
 
-        myPlotter.setSettings(plotterSettingsManager.getLastSelectedProfile());
-        myPaper.loadConfig();
+        editorContext.getPlotter().setSettings(plotterSettingsManager.getLastSelectedProfile());
+        editorContext.getPaper().loadConfig();
 
         rangeSlider.addChangeListener(e -> {
             myTurtleRenderer.setFirst(rangeSlider.getBottom());
             myTurtleRenderer.setLast(rangeSlider.getTop());
         });
 
-        onPlotterSettingsUpdate(myPlotter.getSettings());
+        onPlotterSettingsUpdate(editorContext.getPlotter().getSettings());
     }
 
     private JToolBar createToolBar() {
@@ -105,7 +119,7 @@ public class PreviewPanel extends JPanel implements EditorContextListener {
         var buttonZoomToFit = new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                camera.zoomToFit(myPaper.getPaperWidth(),myPaper.getPaperHeight());
+                camera.zoomToFit(editorContext.getPaper().getPaperWidth(),editorContext.getPaper().getPaperHeight());
             }
         };
         buttonZoomToFit.putValue(Action.SHORT_DESCRIPTION,Translator.get("MenuView.zoomFit"));
@@ -114,31 +128,59 @@ public class PreviewPanel extends JPanel implements EditorContextListener {
         bar.add(buttonZoomToFit);
 
         var checkboxShowPenUpMoves = new JToggleButton(new ActionShowPenUpMoves());
-
         checkboxShowPenUpMoves.setSelected(GFXPreferences.getShowPenUp());
-        GFXPreferences.addListener((e)->checkboxShowPenUpMoves.setSelected ((boolean)e.getNewValue()));
-
+        GFXPreferences.addListener( e -> {
+            if(GFXPreferences.SHOW_PEN_UP.equals(e.getPropertyName())) {
+                checkboxShowPenUpMoves.setSelected((boolean)e.getNewValue());
+            }
+        } );
         bar.add(checkboxShowPenUpMoves);
         checkboxShowPenUpMoves.setName("");
+
+        var checkboxShowOrigin = new JToggleButton(new ActionShowOrigin());
+        checkboxShowOrigin.setSelected(GFXPreferences.getShowOrigin());
+        GFXPreferences.addListener( e -> {
+            if(GFXPreferences.SHOW_ORIGIN.equals(e.getPropertyName())) {
+                checkboxShowOrigin.setSelected((boolean)e.getNewValue());
+                repaint();
+            }
+        } );
+        bar.add(checkboxShowOrigin);
+        checkboxShowOrigin.setName("");
+
+        var checkboxShowWorkArea = new JToggleButton(new ActionShowWorkArea());
+        checkboxShowWorkArea.setSelected(GFXPreferences.getShowWorkArea());
+        GFXPreferences.addListener( e -> {
+            if(GFXPreferences.SHOW_WORK_AREA.equals(e.getPropertyName())) {
+                checkboxShowWorkArea.setSelected((boolean)e.getNewValue());
+                repaint();
+            }
+        } );
+        bar.add(checkboxShowWorkArea);
+        checkboxShowWorkArea.setName("");
 
         return bar;
     }
 
     private void updatePlotterRenderer() {
+        var style = editorContext.getPlotter().getSettings().getString(PlotterSettings.STYLE);
         try {
-            myPlotterRenderer = PlotterRendererFactory.valueOf(myPlotter.getSettings().getString(PlotterSettings.STYLE)).getPlotterRenderer();
+            myPlotterRenderer = PlotterRendererFactory.valueOf(style).getPlotterRenderer();
         } catch (Exception e) {
-            logger.error("Failed to find plotter style {}", myPlotter.getSettings().getString(PlotterSettings.STYLE));
+            logger.error("Failed to find plotter style {}", style);
             myPlotterRenderer = PlotterRendererFactory.MAKELANGELO_5.getPlotterRenderer();
         }
     }
 
     public void onPlotterSettingsUpdate(PlotterSettings settings) {
-        myPlotter.setSettings(settings);
+        editorContext.getPlotter().setSettings(settings);
+        renderPanel.setPaper(editorContext.getPaper());
+        renderPanel.setPlotterSettings(settings);
 
-        TurtleRenderer turtleRenderer = TurtleRenderFactory.getTurtleRenderer(TurtleRenderFactory.MARLIN_SIMULATION);
+        TurtleRenderer turtleRenderer = myTurtleRenderer.getRenderer();
         if(turtleRenderer instanceof MarlinSimulationVisualizer msv) {
             msv.setSettings(settings);
+            msv.setPaper(editorContext.getPaper());
             msv.reset();
         }
         myTurtleRenderer.setUpColor(settings.getColor(PlotterSettings.PEN_UP_COLOR));
@@ -147,6 +189,19 @@ public class PreviewPanel extends JPanel implements EditorContextListener {
 
         updatePlotterRenderer();
 
+        myTurtleRenderer.dispose();
+        if(renderPanel != null) renderPanel.repaint();
+    }
+
+    public void onPaperSettingsUpdate() {
+        Paper paper = editorContext.getPaper();
+        renderPanel.setPaper(paper);
+        TurtleRenderer turtleRenderer = myTurtleRenderer.getRenderer();
+        if(turtleRenderer instanceof MarlinSimulationVisualizer msv) {
+            msv.setPaper(paper);
+            msv.reset();
+        }
+        myTurtleRenderer.dispose();
         if(renderPanel != null) renderPanel.repaint();
     }
 
@@ -154,23 +209,16 @@ public class PreviewPanel extends JPanel implements EditorContextListener {
         renderPanel.addRenderListener((g)->{
             if(myPlotterRenderer!=null) {
                 myTurtleRenderer.setShowTravel(GFXPreferences.getShowPenUp());
-                myPlotterRenderer.render(g, myPlotter);
+                myPlotterRenderer.render(g, editorContext.getPlotter());
             }
         });
     }
 
     public void stop() {
-        renderPanel.removePreviewListener(myPlotter);
-        myPlotter.getSettings().save();
-        plotterSettingsManager.setLastSelectedProfile(myPlotter.getSettings().getUID());
-    }
-
-    public Paper getPaper() {
-        return myPaper;
-    }
-
-    public Plotter getPlotter() {
-        return myPlotter;
+        renderPanel.removePreviewListener(editorContext.getPlotter());
+        editorContext.getPlotter().removePlotterEventListener(plotterEventListener);
+        editorContext.getPlotter().getSettings().save();
+        plotterSettingsManager.setLastSelectedProfile(editorContext.getPlotter().getSettings().getUID());
     }
 
     public TurtleRenderer getTurtleRenderer() {

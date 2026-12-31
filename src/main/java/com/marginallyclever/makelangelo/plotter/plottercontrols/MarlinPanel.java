@@ -52,6 +52,9 @@ public class MarlinPanel extends JPanel {
 	public static final String PROMPT_END = "prompt_end";
 	public static final String STR_I_HANDLE_DIALOGS = "M876 P1";
 
+	// reset the line number for controllers that don't reboot on serial disconnect.
+	public static final String STR_RESET_LINE_NUMBER = "M110 N1";
+
 	private final TextInterfaceToNetworkSession chatInterface;
 
 	private final List<MarlinCommand> myHistory = new ArrayList<>();
@@ -90,7 +93,8 @@ public class MarlinPanel extends JPanel {
 		lineNumberAdded=0;
 		myHistory.clear();
 		lastReceivedTime = System.currentTimeMillis();
-		queueAndSendCommand(STR_I_HANDLE_DIALOGS);
+		queueAndSendCommands(STR_RESET_LINE_NUMBER);
+		queueAndSendCommands(STR_I_HANDLE_DIALOGS);
 		// timeoutChecker uses lastReceivedTime to check if the connection is still live.
 		// so start it after setting the lastReceived time or the first check will fail.
 		timeoutChecker.start();
@@ -124,22 +128,21 @@ public class MarlinPanel extends JPanel {
 	 * @param evt the network session event
 	 */
 	protected void onDataReceived(NetworkSessionEvent evt) {
-		if (evt.flag == NetworkSessionEvent.DATA_RECEIVED) {
-			lastReceivedTime = System.currentTimeMillis();
-			String message = ((String)evt.data).trim();
+		if (evt.flag != NetworkSessionEvent.DATA_RECEIVED) return;
+		lastReceivedTime = System.currentTimeMillis();
+		String message = ((String)evt.data).trim();
 
-			logger.trace("received '{}'", message.trim());
-			if(message.startsWith(STR_OK)) {
-				onHearOK();
-			} else if(message.contains(STR_RESEND)) {
-				onHearResend(message);
-			} else if(message.startsWith(STR_ERROR)) {
-				onHearError(message.substring(STR_ERROR.length()).trim());
-			} else if(message.startsWith(STR_HOME_XY_FIRST)) {
-				onHearHomeXYFirst();
-			} else if(message.startsWith(STR_ACTION_COMMAND)) {
-				onHearActionCommand(message.substring(STR_ACTION_COMMAND.length()).trim());
-			}
+		logger.trace("received '{}'", message.trim());
+		if(message.startsWith(STR_OK)) {
+			onHearOK();
+		} else if(message.contains(STR_RESEND)) {
+			onHearResend(message);
+		} else if(message.startsWith(STR_ERROR)) {
+			onHearError(message.substring(STR_ERROR.length()).trim());
+		} else if(message.startsWith(STR_HOME_XY_FIRST)) {
+			onHearHomeXYFirst();
+		} else if(message.startsWith(STR_ACTION_COMMAND)) {
+			onHearActionCommand(message.substring(STR_ACTION_COMMAND.length()).trim());
 		}
 	}
 
@@ -204,19 +207,45 @@ public class MarlinPanel extends JPanel {
 	}
 
 	private void clearOldHistory() {
-		while(myHistory.size()>0 && myHistory.get(0).lineNumber < lineNumberAdded-HISTORY_BUFFER_LIMIT) {
-			myHistory.remove(0);
+		while(!myHistory.isEmpty() && myHistory.getFirst().lineNumber < lineNumberAdded-HISTORY_BUFFER_LIMIT) {
+			myHistory.removeFirst();
 		}
 	}
-	
-	public void queueAndSendCommand(String str) {
-		str = removeComment(str);
-		if(str.length()==0) return;
 
-		lineNumberAdded++;
-		String withLineNumber = "N"+lineNumberAdded+" "+str;
-		String assembled = withLineNumber + generateChecksum(withLineNumber);
-		myHistory.add(new MarlinCommand(lineNumberAdded,assembled));
+	/**
+	 * Queue and send one or more commands.  Each command should be separated by a newline \n character.
+	 * The line numbering will be forcibly added.
+	 * @param command the command to send.
+	 */
+	public void queueAndSendCommands(String command) {
+		queueAndSendCommands(command, true);
+	}
+
+	/**
+	 * Queue and send one or more commands.  Each command should be separated by a newline \n character.
+	 * @param command the commands to send.
+	 * @param addLineNumber true if the line number should be included.
+	 */
+	public void queueAndSendCommands(String command, boolean addLineNumber) {
+		String [] list = command.split(System.lineSeparator());
+		for (String cmd : list) {
+			queueAndSendOneCommand(cmd, addLineNumber);
+		}
+	}
+
+
+	private void queueAndSendOneCommand(String command,boolean addLineNumber) {
+		String commandMinusComment = removeComment(command);
+		if(commandMinusComment.isEmpty()) return;
+
+		if(addLineNumber) {
+			lineNumberAdded++;
+			String withLineNumber = "N" + lineNumberAdded + " " + command;
+			String assembled = withLineNumber + generateChecksum(withLineNumber);
+			myHistory.add(new MarlinCommand(lineNumberAdded, assembled));
+		} else {
+			myHistory.add(new MarlinCommand(lineNumberAdded, command));
+		}
 		if(busyCount>0) sendQueuedCommand();
 	}
 
@@ -231,7 +260,7 @@ public class MarlinPanel extends JPanel {
 	private void sendQueuedCommand() {
 		clearOldHistory();
 		
-		if(myHistory.size()==0) return;
+		if(myHistory.isEmpty()) return;
 		
 		int smallest = Integer.MAX_VALUE;
 		for( MarlinCommand mc : myHistory ) {
@@ -270,6 +299,10 @@ public class MarlinPanel extends JPanel {
 		return busyCount<=0;
 	}
 
+	protected boolean hasPendingCommands() {
+		return lineNumberToSend <= lineNumberAdded || busyCount < MARLIN_SEND_LIMIT || waitingForResponse;
+	}
+
 	public void sendESTOP() {
 		logger.warn("Emergency stop");
 		chatInterface.sendCommand("M112");
@@ -288,7 +321,7 @@ public class MarlinPanel extends JPanel {
 			promptDialog.addOption(actionCommand.substring(PROMPT_BUTTON.length()).trim());
 		} else if(actionCommand.startsWith(PROMPT_SHOW)) {
 			promptDialog.run(this, Translator.get("InfoTitle"),(result)-> {
-				queueAndSendCommand("M876 S" + Math.max(0,result));
+				queueAndSendCommands("M876 S" + Math.max(0,result));
 				waitingForResponse = false;
 				fireIdleNotice();
 			});

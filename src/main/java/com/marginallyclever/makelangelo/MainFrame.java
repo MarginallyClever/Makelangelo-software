@@ -15,13 +15,11 @@ import com.marginallyclever.makelangelo.donatelloimpl.DonatelloDropTarget;
 import com.marginallyclever.makelangelo.editorcontext.EditorContext;
 import com.marginallyclever.makelangelo.makeart.io.SaveGCode;
 import com.marginallyclever.makelangelo.makeart.io.TurtleFactory;
-import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.Plotter;
+import com.marginallyclever.makelangelo.makeart.turtlegenerator.TurtleGeneratorFactory;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettingsManager;
 import com.marginallyclever.makelangelo.preview.PreviewDropTarget;
 import com.marginallyclever.makelangelo.preview.PreviewPanel;
-import com.marginallyclever.makelangelo.turtle.Turtle;
 import com.marginallyclever.makelangelo.turtle.turtlerenderer.TurtleRenderer;
 import com.marginallyclever.util.PreferencesHelper;
 import org.slf4j.Logger;
@@ -52,13 +50,12 @@ public class MainFrame extends JFrame {
 
     private final List<DockingPanel> windows = new ArrayList<>();
 
-    private final PreviewPanel previewPanel = new PreviewPanel();
+    private final EditorContext editorContext = new EditorContext();
+    private final PreviewPanel previewPanel = new PreviewPanel(editorContext);
     private final Donatello donatello = new Donatello();
     private final AboutPanel aboutPanel = new AboutPanel(MakelangeloVersion.VERSION, MakelangeloVersion.DETAILED_VERSION);
     private final NodeFactoryPanel nodeFactoryPanel = new NodeFactoryPanel();
     private final DockableEditNodePanel editNodePanel = new DockableEditNodePanel();
-
-    private final EditorContext editorContext = new EditorContext();
 
     private final MainMenu mainMenuBar;
 
@@ -69,6 +66,7 @@ public class MainFrame extends JFrame {
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
         editorContext.addChangeListener(previewPanel);
+        TurtleGeneratorFactory.setup(editorContext);
         createAppWindow();
         initDocking();
         createDefaultLayout();
@@ -257,14 +255,6 @@ public class MainFrame extends JFrame {
         setTitle(finalTitle);
     }
 
-    public void setTurtle(Turtle turtle) {
-        editorContext.setTurtle(turtle);
-    }
-
-    public Turtle getTurtle() {
-        return editorContext.getTurtle();
-    }
-
     /**
      * Reset the default layout.  These depend on the order of creation in createDefaultLayout().
      */
@@ -332,7 +322,7 @@ public class MainFrame extends JFrame {
             int head = previewPanel.getRangeBottom();
             int tail = previewPanel.getRangeTop();
             SaveGCode save = new SaveGCode();
-            save.run(editorContext.getTurtle(), previewPanel.getPlotter(), this, head, tail);
+            save.run(editorContext.getTurtle(), getEditorContext().getPlotter(), this, head, tail);
         } catch(Exception e) {
             logger.error("Error while exporting the gcode", e);
             JOptionPane.showMessageDialog(this, Translator.get("SaveError") + e.getLocalizedMessage(), Translator.get("ErrorTitle"), JOptionPane.ERROR_MESSAGE);
@@ -341,14 +331,6 @@ public class MainFrame extends JFrame {
 
     public PreviewPanel getPreviewPanel() {
         return previewPanel;
-    }
-
-    public Plotter getPlotter() {
-        return previewPanel.getPlotter();
-    }
-
-    public Paper getPaper() {
-        return previewPanel.getPaper();
     }
 
     public TurtleRenderer getTurtleRenderer() {

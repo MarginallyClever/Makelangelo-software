@@ -171,7 +171,7 @@ public class Turtle implements Cloneable {
 	 * Change the color without altering the diameter.
 	 * @param color the new color
 	 */
-	public void setStroke(Color color) {
+	public void setStroke(@Nonnull Color color) {
 		setStroke(color,diameter);
 	}
 	
@@ -301,6 +301,7 @@ public class Turtle implements Cloneable {
 		Point2d top = new Point2d(-Double.MAX_VALUE, -Double.MAX_VALUE);
 		Point2d bottom = new Point2d(Double.MAX_VALUE, Double.MAX_VALUE);
 
+		lock();
 		int hits = 0;
 		for (var cl : strokeLayers) {
 			for (var line : cl.getAllLines()) {
@@ -313,6 +314,7 @@ public class Turtle implements Cloneable {
 				}
 			}
 		}
+		unlock();
 
 		if (hits == 0) {
 			bottom.set(0, 0);
@@ -328,6 +330,7 @@ public class Turtle implements Cloneable {
 	 * @param sy the y-axis scale factor.
 	 */
 	public void scale(double sx, double sy) {
+		lock();
 		for (var cl : strokeLayers) {
 			for (var line : cl.getAllLines()) {
 				for (var point : line.getAllPoints()) {
@@ -336,6 +339,7 @@ public class Turtle implements Cloneable {
 				}
 			}
 		}
+		unlock();
 	}
 
 	/**
@@ -344,6 +348,9 @@ public class Turtle implements Cloneable {
 	 * @param dy relative move y
 	 */
 	public void translate(double dx, double dy) {
+		lock();
+		p.x += dx;
+		p.y += dy;
 		for (var cl : strokeLayers) {
 			for (var line : cl.getAllLines()) {
 				for (var point : line.getAllPoints()) {
@@ -352,6 +359,7 @@ public class Turtle implements Cloneable {
 				}
 			}
 		}
+		unlock();
 	}
 
 	/**
@@ -363,6 +371,7 @@ public class Turtle implements Cloneable {
 		double c = Math.cos(r);
 		double s = Math.sin(r);
 
+		lock();
 		for (var cl : strokeLayers) {
 			for (var line : cl.getAllLines()) {
 				for (var point : line.getAllPoints()) {
@@ -373,6 +382,7 @@ public class Turtle implements Cloneable {
 				}
 			}
 		}
+		unlock();
 	}
 
 	/**
@@ -517,7 +527,9 @@ public class Turtle implements Cloneable {
 			for (var layer : t.strokeLayers) {
 				if(layer.isEmpty()) continue; // skip empty layers
 
-				if(previousLayer!=null && previousLayer.getDiameter() == layer.getDiameter() && previousLayer.getColor().equals(layer.getColor())) {
+				if(previousLayer!=null
+						&& previousLayer.getDiameter() == layer.getDiameter()
+						&& previousLayer.getColor().equals(layer.getColor())) {
 					// if the last layer is the same color and diameter, add to it
 					List<Line2d> list = new ArrayList<>(layer.getAllLines());
 					previousLayer.addAll(list);
@@ -654,4 +666,18 @@ public class Turtle implements Cloneable {
 	public List<StrokeLayer> getLayers() {
 		return strokeLayers;
 	}
+
+    /**
+     * Convert all travel moves to draw moves within this turtle.
+     */
+    public void convertTravelToDraw() {
+        getLayers().forEach(layer->{
+            var lines = layer.getAllLines();
+            while(lines.size()>1) {
+                // concatenate line 1 on the end of line 0.
+                lines.getFirst().addAll(lines.get(1).getAllPoints());
+                lines.remove(1);
+            }
+        });
+    }
 }

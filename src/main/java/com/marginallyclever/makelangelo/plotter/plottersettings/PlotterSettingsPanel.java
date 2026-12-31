@@ -4,7 +4,6 @@ import com.marginallyclever.convenience.CommandLineOptions;
 import com.marginallyclever.donatello.select.*;
 import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.plotter.plotterrenderer.PlotterRendererFactory;
-
 import com.marginallyclever.util.PreferencesHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,12 +48,15 @@ public class PlotterSettingsPanel extends JPanel {
 	private SelectDouble minAcceleration;
 	private SelectDouble minPlannerSpeed;
 	private SelectOneOfMany zMotorType;
+	private PositionMotionPanel positionMotionPanel;
 
 	private SelectTextArea startGcode;
 	private SelectTextArea endGcode;
 	private SelectTextField findHomeGcode;
-	private SelectTextField penUpGcode;
-	private SelectTextField penDownGcode;
+	private SelectTextArea penUpGcode;
+	private SelectTextArea penDownGcode;
+
+	private SelectOneOfMany startPosIndex;
 
 	private PlotterSettingsListener listener;
 
@@ -72,6 +74,7 @@ public class PlotterSettingsPanel extends JPanel {
 		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabEssential"),rebuildTabMachine());
 		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabPen"),rebuildTabPen());
 		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabSimulation"),rebuildTabSimulate());
+		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabMotion"),rebuildTabMotion());
 		tabbedPane.addTab(Translator.get("PlotterSettingsPanel.TabGCode"),rebuildTabGCode());
 
 		JPanel bottom = new JPanel(new FlowLayout());
@@ -104,19 +107,31 @@ public class PlotterSettingsPanel extends JPanel {
 		visualStyle.addSelectListener(e->updateSizeEditable());
 	}
 
-	private SelectPanel rebuildTabGCode() {
+	private JComponent rebuildTabGCode() {
 		var panel = new SelectPanel();
 
-		addToPanel(panel,startGcode = new SelectTextArea("StartGcode", Translator.get("PlotterSettings.StartGcode"), settings.getString(PlotterSettings.START_GCODE)));
-		addToPanel(panel,endGcode = new SelectTextArea("EndGcode", Translator.get("PlotterSettings.EndGcode"), settings.getString(PlotterSettings.END_GCODE)));
+		addToPanel(panel,new SelectReadOnlyText("a","%1 "+Translator.get("PlotterSettingsPanel.penToolUp")));
+		addToPanel(panel,new SelectReadOnlyText("b","%2 "+Translator.get("PlotterSettingsPanel.penToolLiftSpeed")));
+		addToPanel(panel,new SelectReadOnlyText("c","%3 "+Translator.get("PlotterSettingsPanel.penToolMaxFeedRate")));
+		addToPanel(panel,new SelectReadOnlyText("d","%4 "+Translator.get("PlotterSettingsPanel.penToolDown")));
+		addToPanel(panel,new SelectReadOnlyText("e","%5 "+Translator.get("PlotterSettingsPanel.penToolLowerSpeed")));
+		addToPanel(panel,new SelectReadOnlyText("f","%6 "+Translator.get("PlotterSettingsPanel.Speed")));
+
 		addToPanel(panel,findHomeGcode = new SelectTextField("FindHomeGcode", Translator.get("PlotterSettings.FindHomeGcode"), settings.getFindHomeString()));
-		addToPanel(panel,penUpGcode = new SelectTextField("PenUpGcode", Translator.get("PlotterSettings.PenUpGcode"), settings.getString(PlotterSettings.PEN_UP_GCODE)));
-		addToPanel(panel,penDownGcode = new SelectTextField("PenDownGcode", Translator.get("PlotterSettings.PenDownGcode"), settings.getString(PlotterSettings.PEN_DOWN_GCODE)));
+		addToPanel(panel,startGcode    = new SelectTextArea ("StartGcode",    Translator.get("PlotterSettings.StartGcode"   ), settings.getString(PlotterSettings.START_GCODE)));
+		addToPanel(panel,endGcode      = new SelectTextArea ("EndGcode",      Translator.get("PlotterSettings.EndGcode"     ), settings.getString(PlotterSettings.END_GCODE)));
+		addToPanel(panel,penUpGcode    = new SelectTextArea ("PenUpGcode",    Translator.get("PlotterSettings.PenUpGcode"   ), settings.getString(PlotterSettings.PEN_UP_GCODE)));
+		addToPanel(panel,penDownGcode  = new SelectTextArea ("PenDownGcode",  Translator.get("PlotterSettings.PenDownGcode" ), settings.getString(PlotterSettings.PEN_DOWN_GCODE)));
 
 		startGcode.setLineWrap(false);
 		endGcode.setLineWrap(false);
+		penUpGcode.setLineWrap(false);
+		penDownGcode.setLineWrap(false);
 
-		return panel;
+		var scroll = new JScrollPane(panel);
+		scroll.setMaximumSize(new Dimension(500,500));
+		scroll.setPreferredSize(new Dimension(500,500));
+		return scroll;
 	}
 
 	private SelectPanel rebuildTabSimulate() {
@@ -129,6 +144,14 @@ public class PlotterSettingsPanel extends JPanel {
 		addToPanel(panel,minAcceleration     = new SelectDouble ("minAcceleration",     Translator.get("PlotterSettings.minAcceleration"     ),settings.getDouble(PlotterSettings.MIN_ACCELERATION)));
 		addToPanel(panel,minPlannerSpeed     = new SelectDouble ("minPlannerSpeed",     Translator.get("PlotterSettings.minimumPlannerSpeed" ),settings.getDouble(PlotterSettings.MINIMUM_PLANNER_SPEED)));
 		return panel;
+	}
+
+	private PositionMotionPanel rebuildTabMotion() {
+		positionMotionPanel = new PositionMotionPanel(settings, () -> {
+			save();
+			fireSettingsChangedEvent();
+		});
+		return positionMotionPanel;
 	}
 
 	private SelectPanel rebuildTabPen() {
@@ -144,6 +167,21 @@ public class PlotterSettingsPanel extends JPanel {
 		addToPanel(panel,penDownAngle 		 = new SelectDouble("down",			Translator.get("PlotterSettingsPanel.penToolDown"			 ), settings.getDouble(PlotterSettings.PEN_ANGLE_DOWN)));
 		addToPanel(panel,selectPenUpColor 	 = new SelectColor("colorUp",		    Translator.get("PlotterSettingsPanel.penUpColor"			 ), settings.getColor(PlotterSettings.PEN_UP_COLOR),this));
 		addToPanel(panel,selectPenDownColor  = new SelectColor("colorDown",		Translator.get("PlotterSettingsPanel.penDownColor"		     ), settings.getColor(PlotterSettings.PEN_DOWN_COLOR_DEFAULT),this));
+
+		String [] labels = new String[] {
+				Translator.get("PlotterSettingsPanel.StartingPosition.topLeft"),
+				Translator.get("PlotterSettingsPanel.StartingPosition.topCenter"),
+				Translator.get("PlotterSettingsPanel.StartingPosition.topRight"),
+				Translator.get("PlotterSettingsPanel.StartingPosition.left"),
+				Translator.get("PlotterSettingsPanel.StartingPosition.center"),
+				Translator.get("PlotterSettingsPanel.StartingPosition.right"),
+				Translator.get("PlotterSettingsPanel.StartingPosition.bottomLeft"),
+				Translator.get("PlotterSettingsPanel.StartingPosition.bottomCenter"),
+				Translator.get("PlotterSettingsPanel.StartingPosition.bottomRight"),
+		};
+		int index = settings.getInteger(PlotterSettings.STARTING_POS_INDEX);
+
+		addToPanel(panel,startPosIndex = new SelectOneOfMany("startPos",Translator.get("PlotterSettingsPanel.StartingPosition.label"),labels,index));
 
 		return panel;
 	}
@@ -199,6 +237,7 @@ public class PlotterSettingsPanel extends JPanel {
 		settings.setDouble(PlotterSettings.FEED_RATE_TRAVEL,travelFeedRate.getValue());
 		settings.setDouble(PlotterSettings.FEED_RATE_DRAW,drawFeedRate.getValue());
 		settings.setDouble(PlotterSettings.MAX_ACCELERATION,acceleration.getValue());
+		positionMotionPanel.saveSettings(settings);
         settings.setInteger(PlotterSettings.JERK,jerk.getValue());
 		settings.setDouble(PlotterSettings.PEN_ANGLE_UP_TIME,penRaiseRate.getValue());
 		settings.setDouble(PlotterSettings.PEN_ANGLE_DOWN_TIME,penLowerRate.getValue());
@@ -222,6 +261,8 @@ public class PlotterSettingsPanel extends JPanel {
 		settings.setString(PlotterSettings.FIND_HOME_GCODE,findHomeGcode.getText());
 		settings.setString(PlotterSettings.PEN_UP_GCODE,penUpGcode.getText());
 		settings.setString(PlotterSettings.PEN_DOWN_GCODE,penDownGcode.getText());
+
+		settings.setInteger(PlotterSettings.STARTING_POS_INDEX,startPosIndex.getSelectedIndex());
 
 		settings.save();
 	}

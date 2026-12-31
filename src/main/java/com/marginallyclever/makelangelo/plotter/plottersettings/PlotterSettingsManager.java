@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
 /**
@@ -25,6 +26,7 @@ public class PlotterSettingsManager {
         super();
         writeMakelangelo5();
         writeMakelangeloHugeProfile();
+        writeMakelangelo6IfMissing();
         loadAllProfiles();
     }
 
@@ -39,6 +41,16 @@ public class PlotterSettingsManager {
         profile.setMachineSize(1336,2000);
         profile.setString(PlotterSettings.STYLE,"MAKELANGELO_5_HUGE");
         profile.save();
+    }
+
+    private void writeMakelangelo6IfMissing() {
+        try {
+            if (topLevelMachinesPreferenceNode.nodeExists("Makelangelo 6")) return;
+        } catch (BackingStoreException e) {
+            logger.error("Failed to check for an existing Makelangelo 6 profile", e);
+            return;
+        }
+        buildMakelangelo6().save();
     }
 
     public static PlotterSettings buildMakelangelo5() {
@@ -78,6 +90,16 @@ public class PlotterSettingsManager {
         profile.setString(PlotterSettings.PEN_DOWN_GCODE,PlotterSettings.DEFAULT_PEN_DOWN_GCODE);
 
         profile.setDoubleArray(PlotterSettings.MAX_JERK,new double []{ 10, 10, 0.3 });
+        return profile;
+    }
+
+    public static PlotterSettings buildMakelangelo6() {
+        PlotterSettings profile = buildMakelangelo5();
+        profile.setRobotUID("Makelangelo 6");
+        profile.setString(PlotterSettings.ANCESTOR, "Makelangelo 5");
+        profile.setDouble(PlotterSettings.FEED_RATE_TRAVEL, 5400);    // mm/min.  5400 = 90 mm/s
+        profile.setDouble(PlotterSettings.FEED_RATE_DRAW, 5400);    // mm/min.  5400 = 90 mm/s
+        profile.setDouble(PlotterSettings.MAX_ACCELERATION, 3000);    // mm/s/s
         return profile;
     }
 

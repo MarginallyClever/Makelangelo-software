@@ -4,9 +4,13 @@ import com.marginallyclever.convenience.helpers.StringHelper;
 import com.marginallyclever.makelangelo.MakelangeloVersion;
 import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.turtletool.TrimTurtle;
+import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.makelangelo.plotter.Plotter;
 import com.marginallyclever.makelangelo.plotter.plottercontrols.MarlinPlotterPanel;
 import com.marginallyclever.makelangelo.plotter.plottercontrols.ProgramPanel;
+import com.marginallyclever.makelangelo.plotter.plottersettings.MachineCoordinateTransform;
+import com.marginallyclever.makelangelo.plotter.plottersettings.PositionDependentMotion;
+import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterProfile;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Line2d;
 import com.marginallyclever.makelangelo.turtle.StrokeLayer;
@@ -59,6 +63,10 @@ public class SaveGCode implements TurtleSaver {
      * @throws Exception if saving the file fails.
      */
 	public void run(Turtle turtle, Plotter plotter, JFrame parent, int trimHead, int trimTail) throws Exception {
+		// make this file chooser remember the path used by the last file chooser.
+		var fc2 = TurtleFactory.getSaveFileChooser();
+		fc.setCurrentDirectory(fc2.getCurrentDirectory());
+
 		if (fc.showSaveDialog(parent) == JFileChooser.APPROVE_OPTION) {
 			String selectedFile = fc.getSelectedFile().getAbsolutePath();
 			String fileWithExtension = addExtension(selectedFile,((FileNameExtensionFilter)fc.getFileFilter()).getExtensions());
@@ -73,6 +81,8 @@ public class SaveGCode implements TurtleSaver {
 				saveOneFile(fileWithExtension, skinnyTurtle, plotter);
 			}
 		}
+
+		fc2.setCurrentDirectory(fc.getCurrentDirectory());
 	}
 
 	/**
@@ -137,7 +147,7 @@ public class SaveGCode implements TurtleSaver {
 	protected void saveOneFile(String filename, Turtle turtle, Plotter robot) throws Exception {
 		logger.debug("saving...");
 		try (FileOutputStream stream = new FileOutputStream(filename)) {
-			save(stream, turtle, robot.getSettings());
+			save(stream, turtle, robot.getSettings(), robot.getPaper());
 		}
 		logger.debug("done.");
 	}
@@ -157,23 +167,33 @@ public class SaveGCode implements TurtleSaver {
 	 */
 	@Override
 	public boolean save(OutputStream outputStream, Turtle turtle, PlotterSettings settings) throws Exception {
+		return save(outputStream, turtle, settings, null);
+	}
+
+	public boolean save(OutputStream outputStream, Turtle turtle, PlotterSettings settings, Paper paper) throws Exception {
+		PlotterProfile profile = settings.getPlotterProfile();
+		PositionDependentMotion positionMotion = new PositionDependentMotion(settings);
+		MachineCoordinateTransform transform = paper == null
+				? MachineCoordinateTransform.fromSettings(settings)
+				: MachineCoordinateTransform.fromSettings(settings, paper);
 		try (Writer out = new OutputStreamWriter(outputStream)) {
-			writeHeader(out,settings,turtle.getBounds());
-			out.write(settings.getPenUpString() + "\n");
+			writeHeader(out, settings, profile, turtle.getBounds(), transform);
+			out.write(profile.getPenUpString() + "\n");
 
 			StrokeLayer previousLayer = null;
+			Point2d currentPosition = transform.getOrigin();
 			for (var layer : turtle.getLayers()) {
 				if (layer.isEmpty()) continue;
 				if(previousLayer == null
 						|| !previousLayer.getColor().equals(layer.getColor())
 						|| previousLayer.getDiameter() != layer.getDiameter()) {
 					// this layer is a different color or diameter than the previous layer.
-					out.write(settings.getToolChangeString(layer.getColor().hashCode()) + "\n");
+					out.write(profile.getToolChangeString(layer.getColor().hashCode()) + "\n");
 					previousLayer = layer;
 				}
 
 				StringBuilder sb = new StringBuilder();
-				int count = saveLayer(sb, layer, settings);
+				int count = saveLayer(sb, layer, profile, transform, settings, positionMotion, currentPosition);
 				if (count > 0) out.write(sb.toString());
 			}
 			writeFooter(out,settings);
@@ -185,14 +205,15 @@ public class SaveGCode implements TurtleSaver {
 	 * Save a {@link Turtle} layer to a string builder
 	 * @param sb the string builder to append to
 	 * @param layer the layer to save
-	 * @param settings the plotter settings
+	 * @param profile the plotter profile
 	 * @return the number of points in the layer
 	 */
-	private int saveLayer(StringBuilder sb, StrokeLayer layer, PlotterSettings settings) {
+	private int saveLayer(StringBuilder sb, StrokeLayer layer, PlotterProfile profile, MachineCoordinateTransform transform,
+					  PlotterSettings settings, PositionDependentMotion positionMotion, Point2d currentPosition) {
 		int count = 0;
 		for( var line : layer.getAllLines() ) {
 			StringBuilder sb2 = new StringBuilder();
-			int c2 = saveLine(sb2, line, settings);
+			int c2 = saveLine(sb2, line, profile, transform, settings, positionMotion, currentPosition);
 			if(c2>0) {
 				sb.append(sb2);
 				count += c2;
@@ -205,24 +226,57 @@ public class SaveGCode implements TurtleSaver {
 	 * Save a line to a string builder
 	 * @param sb the string builder to append to
 	 * @param line the line to save
-	 * @param settings the plotter settings
+	 * @param profile the plotter profile
 	 * @return the number of points in the line
 	 */
-	private int saveLine(StringBuilder sb, Line2d line, PlotterSettings settings) {
+	private int saveLine(StringBuilder sb, Line2d line, PlotterProfile profile, MachineCoordinateTransform transform,
+					 PlotterSettings settings, PositionDependentMotion positionMotion, Point2d currentPosition) {
 		if(line.isEmpty()) return 0;
 
 		int count=0;
+		Point2d linePosition = new Point2d(currentPosition);
 		var iter = line.iterator();
 		Point2d p0 = iter.next();
-		sb.append(settings.getTravelToString(p0.x, p0.y)).append("\n")
-		  .append(settings.getPenDownString()).append("\n");
+		if (positionMotion.isEnabled()) {
+			appendPositionDependentMoves(sb, linePosition, p0, profile, transform, positionMotion,
+					settings.getDouble(PlotterSettings.FEED_RATE_TRAVEL), false);
+		} else {
+			Point2d machinePosition = transform.applicationToMachine(p0);
+			sb.append("G90\n")
+			  .append(profile.getTravelToString(machinePosition.x, machinePosition.y)).append("\n");
+		}
+		linePosition.set(p0);
+		sb.append(profile.getPenDownString()).append("\n");
 		while(iter.hasNext()) {
-			var p = iter.next();
-			sb.append(settings.getDrawToString(p.x, p.y)).append("\n");
+			Point2d applicationPosition = iter.next();
+			Point2d p = transform.applicationToMachine(applicationPosition);
+			if (positionMotion.isEnabled()) {
+				appendPositionDependentMoves(sb, linePosition, applicationPosition, profile, transform, positionMotion,
+						settings.getDouble(PlotterSettings.FEED_RATE_DRAW), true);
+			} else {
+				sb.append("G90\n")
+				  .append(profile.getDrawToString(p.x, p.y)).append("\n");
+			}
+			linePosition.set(applicationPosition);
 			count++;
 		}
-		sb.append(settings.getPenUpString()).append("\n");
+		sb.append(profile.getPenUpString()).append("\n");
+		if (count == 0) linePosition.set(p0);
+		if (count > 0) currentPosition.set(linePosition);
 		return count;
+	}
+
+	private void appendPositionDependentMoves(StringBuilder sb, Point2d start, Point2d end, PlotterProfile profile,
+											  MachineCoordinateTransform transform, PositionDependentMotion positionMotion,
+										  double baseFeedRate, boolean drawing) {
+		for (var segment : positionMotion.segmentMove(start, end, baseFeedRate)) {
+			Point2d machinePosition = transform.applicationToMachine(segment.end());
+			sb.append("G90\nM204 S").append(StringHelper.formatDouble(segment.accelerationMmPerSecondSquared())).append("\n")
+				.append(drawing
+						? profile.getDrawToString(machinePosition.x, machinePosition.y)
+						: profile.getTravelToString(machinePosition.x, machinePosition.y))
+				.append(" F").append(StringHelper.formatDouble(segment.feedRateMmPerMinute())).append("\n");
+		}
 	}
 
 	private void writeFooter(Writer out, PlotterSettings settings) throws IOException{
@@ -233,30 +287,32 @@ public class SaveGCode implements TurtleSaver {
 		out.flush();
 	}
 
-	private void writeHeader(Writer out, PlotterSettings settings,Rectangle2D.Double bounds) throws IOException{
+	private void writeHeader(Writer out, PlotterSettings settings, PlotterProfile profile, Rectangle2D.Double bounds, MachineCoordinateTransform transform) throws IOException{
 		out.write(";Generated with " + MakelangeloVersion.getFullOrLiteVersionStringRelativeToSysEnvDevValue() + "\n");
 		SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z");
 		Date date = new Date(System.currentTimeMillis());
 		out.write("; " + formatter.format(date) + "\n");
 
 		out.write(";FLAVOR:Marlin-polargraph\n");
-		out.write(";MINX:" + StringHelper.formatDouble(bounds.x) + "\n");
-		out.write(";MINY:" + StringHelper.formatDouble(bounds.y) + "\n");
+		Point2d min = transform.applicationToMachine(new Point2d(bounds.x, bounds.y));
+		Point2d max = transform.applicationToMachine(new Point2d(bounds.x + bounds.width, bounds.y + bounds.height));
+		out.write(";MINX:" + StringHelper.formatDouble(min.x) + "\n");
+		out.write(";MINY:" + StringHelper.formatDouble(min.y) + "\n");
 		//out.write(";MINZ:0.000\n");
-		out.write(";MAXX:" + StringHelper.formatDouble(bounds.width + bounds.x) + "\n");
-		out.write(";MAXY:" + StringHelper.formatDouble(bounds.height + bounds.y) + "\n");
+		out.write(";MAXX:" + StringHelper.formatDouble(max.x) + "\n");
+		out.write(";MAXY:" + StringHelper.formatDouble(max.y) + "\n");
 		//out.write(";MAXZ:0.000\n");
 		out.write(";Start of user gcode\n");
 		out.write(settings.getString(PlotterSettings.START_GCODE));
 		out.write("\n;End of user gcode\n");
-		out.write(settings.getFindHomeString() + "\n");  // go home
+		out.write(profile.getFindHomeString() + "\n");  // go home
 
         // Add acceleration and feedrate.
         // These values will not be saved to firmware because M500 is not used.
         // They will be reset on power cycle and only apply to this print.
         double accel = settings.getDouble(PlotterSettings.MAX_ACCELERATION);
         out.write("M201 X" + accel + " Y" + accel + "\n"); // set max acceleration
-        double feedrate = settings.getMaxFeedrate();
+		double feedrate = settings.getMaxFeedrate() * new PositionDependentMotion(settings).getMaximumSpeedPercent() / 100.0;
         out.write("M203 X" + feedrate + " Y" + feedrate + "\n"); // set max feedrate
         out.write("M204 S" + accel + "\n"); // set start acceleration
         int jerk = settings.getInteger(PlotterSettings.JERK);

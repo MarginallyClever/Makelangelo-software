@@ -19,6 +19,11 @@ import java.awt.event.ActionListener;
 import java.awt.event.WindowEvent;
 import java.io.FileInputStream;
 
+/**
+ * LoadFilePanel is a JPanel that provides a user interface for selecting and loading files.
+ * It allows users to load specific files, supports handling image and turtle files,
+ * and integrates with a rendering system through the RenderListener interface.
+ */
 public class LoadFilePanel extends JPanel implements RenderListener {
 	private static final Logger logger = LoggerFactory.getLogger(LoadFilePanel.class);
 	public static final String COMMAND_TURTLE = "turtle";
@@ -88,7 +93,7 @@ public class LoadFilePanel extends JPanel implements RenderListener {
 				mySubRenderListener = myConvertImage;
 				return true;
 			} else {
-				Turtle t = TurtleFactory.load(filename);
+				Turtle t = TurtleFactory.load(filename, myPlotterSettings, myPaper);
 				notifyListeners(new ActionEvent(t,0, COMMAND_TURTLE));
 				if (parent != null) {
 					parent.dispatchEvent(new WindowEvent(parent, WindowEvent.WINDOW_CLOSING));

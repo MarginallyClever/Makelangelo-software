@@ -1,6 +1,7 @@
 package com.marginallyclever.makelangelo.makeart.turtlegenerator;
 
 import com.marginallyclever.makelangelo.Translator;
+import com.marginallyclever.makelangelo.editorcontext.EditorContext;
 import com.marginallyclever.util.PreferencesHelper;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +15,8 @@ public class TurtleGeneratorTest {
     public void testNoMissingGeneratorPanels() {
         PreferencesHelper.start();
         Translator.start();
+        TurtleGeneratorFactory.setup(new EditorContext());
+
         try {
             testNothingMissingInTreeNode(TurtleGeneratorFactory.available);
         } catch (Exception e) {
@@ -21,9 +24,9 @@ public class TurtleGeneratorTest {
         }
     }
 
-    public void testNothingMissingInTreeNode(TurtleGeneratorFactory.TurtleGeneratorLeaf node) {
+    public void testNothingMissingInTreeNode(TurtleGeneratorLeaf node) {
         JMenu menu = new JMenu(node.getName());
-        for (TurtleGeneratorFactory.TurtleGeneratorLeaf child : node.getChildren()) {
+        for (TurtleGeneratorLeaf child : node.getChildren()) {
             if (child.getChildren().isEmpty()) {
                 new TurtleGeneratorPanel(child.getGenerator());
             } else {
