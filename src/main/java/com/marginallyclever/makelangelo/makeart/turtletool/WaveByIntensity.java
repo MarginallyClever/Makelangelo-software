@@ -43,6 +43,8 @@ public class WaveByIntensity {
         while (it.hasNext()) {
             var next = it.next();
             if(it.isTravel()) {
+                // keep the color and diameter of the original line.
+                result.setStroke(it.getLayer().getColor(), it.getLayer().getDiameter());
                 prev = next;
                 continuation=false;
                 continue;

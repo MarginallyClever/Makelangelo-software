@@ -17,7 +17,7 @@ public class CropTurtle {
 	public static void run(Turtle turtle,Rectangle2D.Double rectangle) {
 		//logger.debug("crop start @ {}", turtle.countPoints());
 
-		Turtle result = new Turtle();
+		Turtle result = new Turtle(turtle.getColor(),turtle.getDiameter());
 		for( var layer : turtle.getLayers() ) {
 			StrokeLayer croppedLayer = cropLayer(rectangle,layer);
 			if(!croppedLayer.isEmpty()) {
