@@ -4,9 +4,10 @@ import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.TransformedImage;
 import com.marginallyclever.makelangelo.makeart.imageconverter.SelectImageConverterPanel;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.preview.RenderListener;
+import com.marginallyclever.makelangelo.turtle.Pen;
 import com.marginallyclever.makelangelo.turtle.Turtle;
+import com.marginallyclever.makelangelo.turtle.TurtleLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,9 +29,10 @@ public class LoadFilePanel extends JPanel implements RenderListener {
 	private static final Logger logger = LoggerFactory.getLogger(LoadFilePanel.class);
 	public static final String COMMAND_TURTLE = "turtle";
 	private final Paper myPaper;
-	private final PlotterSettings myPlotterSettings;
+	private final Pen myPen;
+	private final TurtleLoader [] extraLoaders;
 	private final JButton bChoose = new JButton(Translator.get("Open"));
-	private final OpenFileChooser openFileChooser = new OpenFileChooser(this);
+	private final OpenFileChooser openFileChooser;
 	private final JLabel selectedFilename = new JLabel();
 	private SelectImageConverterPanel myConvertImage;
 	private RenderListener mySubRenderListener;
@@ -39,15 +41,18 @@ public class LoadFilePanel extends JPanel implements RenderListener {
 	/**
 	 * Create a panel that allows the user to select a file to load.
 	 * @param paper the paper to use for the turtle.
-	 * @param settings the plotter settings to use for the turtle.
+	 * @param pen the pen to use when converting images.
 	 * @param filename the filename to pre-select in the file chooser.
+	 * @param extraLoaders file formats to support in addition to those in {@link TurtleFactory}.
 	 */
-	public LoadFilePanel(Paper paper,PlotterSettings settings,String filename) {
+	public LoadFilePanel(Paper paper,Pen pen,String filename,TurtleLoader... extraLoaders) {
 		super(new BorderLayout());
 		setBorder(BorderFactory.createEmptyBorder(5,5,5,5));
 
 		myPaper = paper;
-		myPlotterSettings = settings;
+		myPen = pen;
+		this.extraLoaders = extraLoaders;
+		openFileChooser = new OpenFileChooser(this,extraLoaders);
 		add(getFileSelectionPanel(filename),BorderLayout.NORTH);
 		selectedFilename.setBorder(BorderFactory.createEmptyBorder(0,5,0,0));
 
@@ -84,7 +89,7 @@ public class LoadFilePanel extends JPanel implements RenderListener {
 		try {
 			if (SelectImageConverterPanel.isFilenameForAnImage(filename)) {
 				TransformedImage image = new TransformedImage( ImageIO.read(new FileInputStream(filename)) );
-				myConvertImage = new SelectImageConverterPanel(myPaper, myPlotterSettings, image);
+				myConvertImage = new SelectImageConverterPanel(myPaper, myPen, image);
 				myConvertImage.addActionListener(this::notifyListeners);
 
 				add(myConvertImage,BorderLayout.CENTER);
@@ -93,7 +98,7 @@ public class LoadFilePanel extends JPanel implements RenderListener {
 				mySubRenderListener = myConvertImage;
 				return true;
 			} else {
-				Turtle t = TurtleFactory.load(filename, myPlotterSettings, myPaper);
+				Turtle t = TurtleFactory.load(filename, extraLoaders);
 				notifyListeners(new ActionEvent(t,0, COMMAND_TURTLE));
 				if (parent != null) {
 					parent.dispatchEvent(new WindowEvent(parent, WindowEvent.WINDOW_CLOSING));

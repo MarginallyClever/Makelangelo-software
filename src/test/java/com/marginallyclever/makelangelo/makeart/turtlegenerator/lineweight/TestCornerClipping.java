@@ -5,7 +5,6 @@ import com.marginallyclever.makelangelo.makeart.io.TurtleFactory;
 import com.marginallyclever.makelangelo.makeart.turtlegenerator.GenerateClockHands;
 import com.marginallyclever.makelangelo.makeart.turtletool.lineweight.LineWeightByImageIntensity;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettingsManager;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import com.marginallyclever.util.PreferencesHelper;
 
@@ -34,7 +33,7 @@ public class TestCornerClipping {
         }
         // save file
         try {
-            TurtleFactory.save(result, "corners.svg", PlotterSettingsManager.buildMakelangelo5());
+            TurtleFactory.save(result, "corners.svg");
         } catch (Exception e) {
             e.printStackTrace();
         }

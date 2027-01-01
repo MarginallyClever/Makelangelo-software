@@ -1,5 +1,6 @@
 package com.marginallyclever.makelangelo.makeart.io;
 
+import com.marginallyclever.makelangelo.turtle.TurtleLoader;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

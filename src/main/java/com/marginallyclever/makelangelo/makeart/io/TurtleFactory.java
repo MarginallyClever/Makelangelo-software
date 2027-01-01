@@ -1,7 +1,7 @@
 package com.marginallyclever.makelangelo.makeart.io;
 
-import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
+import com.marginallyclever.makelangelo.turtle.TurtleLoader;
+import com.marginallyclever.makelangelo.turtle.TurtleSaver;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.apache.commons.io.FilenameUtils;
 
@@ -13,10 +13,12 @@ import java.io.FileOutputStream;
 import java.security.InvalidParameterException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import java.util.Arrays;
+import java.util.stream.Stream;
 
 /**
  * Factory for creating {@link Turtle} objects from vector files and writing them to vector files.
+ * <p>Everything here is plotter agnostic.  Callers that know about a plotter can supply extra loaders and savers.</p>
  * @author Dan Royer
  */
 public class TurtleFactory {
@@ -24,7 +26,6 @@ public class TurtleFactory {
 			new LoadAudio(),
 			new LoadDXF(),
 			new LoadFactorioMap(),
-			new LoadGCode(),
 			new LoadOSM(),
 			new LoadScratch2(),
 			new LoadScratch3(),
@@ -41,7 +42,6 @@ public class TurtleFactory {
 			new SaveBitmap("tif",false),
 			new SaveBitmap("webp",true),
 			new SaveDXF(),
-			new SaveGCode(),
 			new SaveSVG(),
 			new SaveTHR(),
 	};
@@ -49,66 +49,78 @@ public class TurtleFactory {
 	private static JFileChooser fileChooserLoad = null;
 	private static JFileChooser fileChooserSave = null;
 
+	/**
+	 * @return a shared file chooser that offers every plotter agnostic format.
+	 */
 	public static JFileChooser getLoadFileChooser() {
 		if(fileChooserLoad ==null) {
-			fileChooserLoad = new JFileChooser();
-			// add formats
-			TurtleFactory.getLoadExtensions().forEach(fileChooserLoad::addChoosableFileFilter);
-			// no wild card filter, please.
-			fileChooserLoad.setAcceptAllFileFilterUsed(false);
+			fileChooserLoad = createLoadFileChooser();
 		}
 		return fileChooserLoad;
 	}
 
+	/**
+	 * @param extraLoaders file formats to offer in addition to the usual.
+	 * @return a new file chooser
+	 */
+	public static JFileChooser createLoadFileChooser(TurtleLoader... extraLoaders) {
+		JFileChooser chooser = new JFileChooser();
+		// add formats
+		getLoadExtensions(extraLoaders).forEach(chooser::addChoosableFileFilter);
+		// no wild card filter, please.
+		chooser.setAcceptAllFileFilterUsed(false);
+		return chooser;
+	}
+
+	/**
+	 * @return a shared file chooser that offers every plotter agnostic format.
+	 */
 	public static JFileChooser getSaveFileChooser() {
 		if(fileChooserSave == null) {
-			fileChooserSave = new JFileChooser();
-			// add formats
-			TurtleFactory.getSaveExtensions().forEach(fileChooserSave::addChoosableFileFilter);
-			// no wild card filter, please.
-			fileChooserSave.setAcceptAllFileFilterUsed(false);
-
-			fileChooserSave.addActionListener(e-> {
-				if (!JFileChooser.APPROVE_SELECTION.equals(e.getActionCommand())) return;
-
-				FileNameExtensionFilter filter = (FileNameExtensionFilter) fileChooserSave.getFileFilter();
-				String extension = filter.getExtensions()[0];
-				String filename = fileChooserSave.getSelectedFile().getName();
-				if (!FilenameUtils.getExtension(filename).equalsIgnoreCase(extension)) {
-					fileChooserSave.setSelectedFile(new java.io.File(fileChooserSave.getSelectedFile() + "." + extension));
-				}
-			});
+			fileChooserSave = createSaveFileChooser();
 		}
 		return fileChooserSave;
 	}
 
-	public static @Nonnull Turtle load(String filename) throws Exception {
-		return loadInternal(filename, null);
+	/**
+	 * @param extraSavers file formats to offer in addition to the usual.
+	 * @return a new file chooser
+	 */
+	public static JFileChooser createSaveFileChooser(TurtleSaver... extraSavers) {
+		JFileChooser chooser = new JFileChooser();
+		// add formats
+		getSaveExtensions(extraSavers).forEach(chooser::addChoosableFileFilter);
+		// no wild card filter, please.
+		chooser.setAcceptAllFileFilterUsed(false);
+
+		chooser.addActionListener(e-> {
+			if (!JFileChooser.APPROVE_SELECTION.equals(e.getActionCommand())) return;
+
+			FileNameExtensionFilter filter = (FileNameExtensionFilter) chooser.getFileFilter();
+			String extension = filter.getExtensions()[0];
+			String filename = chooser.getSelectedFile().getName();
+			if (!FilenameUtils.getExtension(filename).equalsIgnoreCase(extension)) {
+				chooser.setSelectedFile(new java.io.File(chooser.getSelectedFile() + "." + extension));
+			}
+		});
+		return chooser;
 	}
 
-	public static @Nonnull Turtle load(String filename, PlotterSettings settings) throws Exception {
-		return loadInternal(filename, Objects.requireNonNull(settings, "settings"), null);
-	}
-
-	public static @Nonnull Turtle load(String filename, PlotterSettings settings, Paper paper) throws Exception {
-		return loadInternal(filename, Objects.requireNonNull(settings, "settings"), Objects.requireNonNull(paper, "paper"));
-	}
-
-	private static @Nonnull Turtle loadInternal(String filename, PlotterSettings settings) throws Exception {
-		return loadInternal(filename, settings, null);
-	}
-
-	private static @Nonnull Turtle loadInternal(String filename, PlotterSettings settings, Paper paper) throws Exception {
+	/**
+	 * Load a {@link Turtle} from a file.
+	 * @param filename the file to load
+	 * @param extraLoaders file formats to support in addition to the usual.
+	 * @return the loaded turtle
+	 * @throws Exception if the format is not recognized or the file cannot be read.
+	 */
+	public static @Nonnull Turtle load(String filename, TurtleLoader... extraLoaders) throws Exception {
 		if(filename == null || filename.trim().isEmpty()) {
 			throw new InvalidParameterException("filename cannot be empty");
 		}
 
-		for( TurtleLoader loader : loaders ) {
+		for( TurtleLoader loader : concat(loaders,extraLoaders) ) {
 			if(isValidExtension(filename,loader.getFileNameFilter())) {
 				try(FileInputStream in = new FileInputStream(filename)) {
-					if (settings != null && loader instanceof LoadGCode loadGCode) {
-						return loadGCode.load(in, settings, paper);
-					}
 					return loader.load(in);
 				} catch(Exception e) {
 					throw new Exception("could not load '" + filename + "'.", e);
@@ -117,7 +129,11 @@ public class TurtleFactory {
 		}
 		throw new Exception("unrecognized format '" + filename + "'.");
 	}
-	
+
+	private static <T> List<T> concat(T[] a, T[] b) {
+		return Stream.concat(Arrays.stream(a),Arrays.stream(b)).toList();
+	}
+
 	private static boolean isValidExtension(String filename, FileNameExtensionFilter filter) {
 		filename = filename.toLowerCase();
 		String [] extensions = filter.getExtensions();
@@ -127,41 +143,40 @@ public class TurtleFactory {
 		return false;
 	}
 
-	public static List<FileNameExtensionFilter> getLoadExtensions() {
+	public static List<FileNameExtensionFilter> getLoadExtensions(TurtleLoader... extraLoaders) {
 		List<FileNameExtensionFilter> filters = new ArrayList<>();
-		for( TurtleLoader loader : loaders ) {
+		for( TurtleLoader loader : concat(loaders,extraLoaders) ) {
 			filters.add( loader.getFileNameFilter() );
 		}
 		return filters;
 	}
 
-	public static List<FileNameExtensionFilter> getSaveExtensions() {
+	public static List<FileNameExtensionFilter> getSaveExtensions(TurtleSaver... extraSavers) {
 		List<FileNameExtensionFilter> filters = new ArrayList<>();
-		for( TurtleSaver saver : savers ) {
+		for( TurtleSaver saver : concat(savers,extraSavers) ) {
 			filters.add( saver.getFileNameFilter() );
 		}
 		return filters;
 	}
 
-	public static void save(Turtle turtle,String filename, PlotterSettings settings) throws Exception {
-		save(turtle, filename, settings, null);
-	}
-
-	public static void save(Turtle turtle, String filename, PlotterSettings settings, Paper paper) throws Exception {
+	/**
+	 * Save a {@link Turtle} to a file.
+	 * @param turtle the turtle to save
+	 * @param filename the file to write.  The extension decides the format.
+	 * @param extraSavers file formats to support in addition to the usual.
+	 * @throws Exception if the format is not recognized or the file cannot be written.
+	 */
+	public static void save(Turtle turtle, String filename, TurtleSaver... extraSavers) throws Exception {
 		if(filename == null || filename.trim().isEmpty()) throw new InvalidParameterException("filename cannot be empty");
 
 		if(filename.lastIndexOf(".")==-1) throw new InvalidParameterException("filename must have an extension");
 		String extension = filename.substring(filename.lastIndexOf("."));
 		if(extension.isEmpty()) throw new InvalidParameterException("filename must have an extension");
 
-		for (TurtleSaver saver : savers) {
+		for (TurtleSaver saver : concat(savers,extraSavers)) {
 			if(isValidExtension(filename,saver.getFileNameFilter())) {
 				try (FileOutputStream out = new FileOutputStream(filename)) {
-					if (saver instanceof SaveGCode saveGCode) {
-						saveGCode.save(out, turtle, settings, paper);
-					} else {
-						saver.save(out, turtle,settings);
-					}
+					saver.save(out, turtle);
 					return;
 				}
 			}

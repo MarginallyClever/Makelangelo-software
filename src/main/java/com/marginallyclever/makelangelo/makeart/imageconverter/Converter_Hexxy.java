@@ -7,7 +7,6 @@ import com.marginallyclever.makelangelo.makeart.TransformedImage;
 import com.marginallyclever.makelangelo.makeart.imagefilter.FilterDesaturate;
 import com.marginallyclever.makelangelo.makeart.turtletool.InfillTurtle;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 
 import javax.vecmath.Vector2d;
@@ -62,7 +61,7 @@ public class Converter_Hexxy extends ImageConverter {
 		double xMax = rect.getMaxX();
 
 		turtle = new Turtle();
-		double diameter = settings.getDouble(PlotterSettings.DIAMETER);
+		double diameter = pen.diameter();
 		turtle.setStroke(Color.BLACK,diameter);
 
 		majorRadius = boxMaxSize;

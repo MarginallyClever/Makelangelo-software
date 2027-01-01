@@ -8,7 +8,6 @@ import com.marginallyclever.makelangelo.makeart.imagefilter.FilterDesaturate;
 import com.marginallyclever.makelangelo.makeart.turtletool.CropTurtle;
 import com.marginallyclever.makelangelo.makeart.turtletool.WaveByIntensity;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 
 import javax.vecmath.Point2d;
@@ -90,7 +89,7 @@ public class Converter_Pulse extends ImageConverter {
 		Point2d a = new Point2d();
 		Point2d b = new Point2d();
 
-        var d = settings.getDouble(PlotterSettings.DIAMETER);
+        var d = pen.diameter();
 		Turtle origin = new Turtle();
 		origin.setStroke(Color.BLACK,d);
 

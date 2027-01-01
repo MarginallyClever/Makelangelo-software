@@ -3,6 +3,7 @@ package com.marginallyclever.makelangelo.actions;
 import com.marginallyclever.makelangelo.MainFrame;
 import com.marginallyclever.makelangelo.SaveDialog;
 import com.marginallyclever.makelangelo.Translator;
+import com.marginallyclever.makelangelo.plotter.gcode.SaveGCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,8 +28,9 @@ public class SaveFileAction extends NamedAbstractAction {
     public void actionPerformed(ActionEvent e) {
         var ancestor = SwingUtilities.getWindowAncestor(frame);
         try {
-            saveDialog.run(frame.getEditorContext().getTurtle(), ancestor,
-                    frame.getEditorContext().getPlotter().getSettings(), frame.getEditorContext().getPaper());
+            var context = frame.getEditorContext();
+            saveDialog.run(context.getTurtle(), ancestor,
+                    new SaveGCode(context.getPlotter().getSettings(), context.getPaper()));
         } catch(Exception e1) {
             logger.error("Error while saving the vector file", e1);
             JOptionPane.showMessageDialog(ancestor,

@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 ### Changed
+- Making art and plotting art no longer depend on each other. Image converters receive a pen instead of all the plotter settings.
 ### Fixed
 ### Deprecated
 ### Removed
+- Donatello LoadTurtle and SaveTurtle nodes no longer read or write gcode, which belongs to a specific plotter. Use the File and Makelangelo menus instead.
 ### Security
 
 ## 7.83.0

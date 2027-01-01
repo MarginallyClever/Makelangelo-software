@@ -1,5 +1,6 @@
-package com.marginallyclever.makelangelo.makeart.io;
+package com.marginallyclever.makelangelo.plotter.gcode;
 
+import com.marginallyclever.makelangelo.turtle.TurtleLoader;
 import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.makelangelo.plotter.plottersettings.MachineCoordinateTransform;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
@@ -11,6 +12,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.Scanner;
 
 public class LoadGCode implements TurtleLoader {
@@ -18,6 +20,26 @@ public class LoadGCode implements TurtleLoader {
 	private static final Logger logger = LoggerFactory.getLogger(LoadGCode.class);
 
 	private final FileNameExtensionFilter filter = new FileNameExtensionFilter("GCode", "gcode","ngc");
+	private final PlotterSettings settings;
+	private final Paper paper;
+
+	/**
+	 * Load gcode without moving it: the resulting {@link Turtle} is in machine coordinates.
+	 */
+	public LoadGCode() {
+		this.settings = null;
+		this.paper = null;
+	}
+
+	/**
+	 * Load gcode made for a given plotter: the resulting {@link Turtle} is in application coordinates.
+	 * @param settings the plotter the gcode was made for.
+	 * @param paper where the paper is on the plotter.  May be null.
+	 */
+	public LoadGCode(PlotterSettings settings, Paper paper) {
+		this.settings = Objects.requireNonNull(settings, "settings");
+		this.paper = paper;
+	}
 	
 	@Override
 	public FileNameExtensionFilter getFileNameFilter() {
@@ -47,6 +69,18 @@ public class LoadGCode implements TurtleLoader {
 	
 	@Override
 	public Turtle load(InputStream in) throws Exception {
+		Turtle turtle = parse(in);
+		if(settings != null) {
+			MachineCoordinateTransform transform = paper == null
+					? MachineCoordinateTransform.fromSettings(settings)
+					: MachineCoordinateTransform.fromSettings(settings, paper);
+			var origin = transform.getOrigin();
+			turtle.translate(origin.x, origin.y);
+		}
+		return turtle;
+	}
+
+	private Turtle parse(InputStream in) throws Exception {
 		if (in == null) {
 			throw new NullPointerException("Input stream is null");
 		}
@@ -192,20 +226,6 @@ public class LoadGCode implements TurtleLoader {
 			throw new Exception("GCODE parse failure ("+lineNumber+"): "+line, e);
 		}
 
-		return turtle;
-	}
-
-	public Turtle load(InputStream in, PlotterSettings settings) throws Exception {
-		return load(in, settings, null);
-	}
-
-	public Turtle load(InputStream in, PlotterSettings settings, Paper paper) throws Exception {
-		MachineCoordinateTransform transform = paper == null
-				? MachineCoordinateTransform.fromSettings(settings)
-				: MachineCoordinateTransform.fromSettings(settings, paper);
-		Turtle turtle = load(in);
-		var origin = transform.getOrigin();
-		turtle.translate(origin.x, origin.y);
 		return turtle;
 	}
 

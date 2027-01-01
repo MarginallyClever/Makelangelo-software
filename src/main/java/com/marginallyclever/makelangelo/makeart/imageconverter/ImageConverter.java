@@ -5,7 +5,7 @@ import com.marginallyclever.convenience.helpers.MathHelper;
 import com.marginallyclever.donatello.select.Select;
 import com.marginallyclever.makelangelo.makeart.TransformedImage;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
+import com.marginallyclever.makelangelo.turtle.Pen;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +25,7 @@ public abstract class ImageConverter {
 	private static final Logger logger = LoggerFactory.getLogger(ImageConverter.class);
 	protected TransformedImage myImage;
 	protected Paper myPaper;
-	protected PlotterSettings settings;
+	protected Pen pen = Pen.DEFAULT;
 	protected Turtle turtle = new Turtle();
 
 	// for previewing the image
@@ -33,8 +33,11 @@ public abstract class ImageConverter {
 
 	private final List<Select> panelElements = new ArrayList<>();
 
-	public void setPlotterSettings(PlotterSettings arg0) {
-		settings = arg0;
+	/**
+	 * @param pen the pen that will draw the result.  Affects line spacing and thickness.
+	 */
+	public void setPen(Pen pen) {
+		this.pen = pen;
 	}
 
 	/**
@@ -226,12 +229,9 @@ public abstract class ImageConverter {
 	}
 
 	/**
-	 * @return the plotter settings for this converter.
+	 * @return the pen that will draw the result.
 	 */
-	public PlotterSettings getPlotterSettings() {
-		if(settings == null) {
-			throw new RuntimeException("PlotterSettings is null.  Did you forget to call setPlotterSettings()?");
-		}
-		return settings;
+	public Pen getPen() {
+		return pen;
 	}
 }

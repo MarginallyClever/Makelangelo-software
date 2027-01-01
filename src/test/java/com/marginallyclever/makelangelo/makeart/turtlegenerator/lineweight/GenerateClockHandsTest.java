@@ -2,7 +2,6 @@ package com.marginallyclever.makelangelo.makeart.turtlegenerator.lineweight;
 
 import com.marginallyclever.makelangelo.makeart.io.TurtleFactory;
 import com.marginallyclever.makelangelo.makeart.turtlegenerator.GenerateClockHands;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettingsManager;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 
 public class GenerateClockHandsTest {
@@ -31,7 +30,7 @@ public class GenerateClockHandsTest {
 
         // save turtle to SVG file
         try {
-            TurtleFactory.save(result, "clockhands.svg", PlotterSettingsManager.buildMakelangelo5());
+            TurtleFactory.save(result, "clockhands.svg");
         } catch (Exception e) {
             e.printStackTrace();
         }

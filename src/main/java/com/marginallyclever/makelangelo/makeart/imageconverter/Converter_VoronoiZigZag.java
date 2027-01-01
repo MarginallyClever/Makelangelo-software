@@ -5,7 +5,6 @@ import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.TransformedImage;
 import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.donatello.select.SelectToggleButton;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,7 +57,7 @@ public class Converter_VoronoiZigZag extends Converter_Voronoi {
 		renderMode = 0;
 		lowNoise = false;
 		turtle = new Turtle();
-		turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		turtle.setStroke(Color.BLACK,pen.diameter());
 		super.start(paper, image);
 	}
 
@@ -283,7 +282,7 @@ public class Converter_VoronoiZigZag extends Converter_Voronoi {
 	public void writeOutCells() {
 		int lpc = getLowpassCutoff();
 		turtle = new Turtle();
-		turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		turtle.setStroke(Color.BLACK,pen.diameter());
 
 		double cx = myPaper.getCenterX();
 		double cy = myPaper.getCenterY();

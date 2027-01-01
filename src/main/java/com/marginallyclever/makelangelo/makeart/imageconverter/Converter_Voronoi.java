@@ -10,7 +10,6 @@ import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.makeart.TransformedImage;
 import com.marginallyclever.makelangelo.makeart.imagefilter.FilterDesaturate;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.preview.RenderPanel;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 import org.locationtech.jts.geom.*;
@@ -83,7 +82,7 @@ public abstract class Converter_Voronoi extends ImageConverterIterative {
         lock.lock();
         try {
             turtle = new Turtle();
-            turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+            turtle.setStroke(Color.BLACK,pen.diameter());
 
             iterations=0;
 

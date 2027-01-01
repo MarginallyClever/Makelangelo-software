@@ -1,15 +1,25 @@
 package com.marginallyclever.makelangelo.donatelloimpl.nodes.turtle;
 
+import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.turtle.Turtle;
+import com.marginallyclever.util.PreferencesHelper;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SaveTurtleTest {
+    @BeforeAll
+    public static void beforeAll() {
+        PreferencesHelper.start();
+        Translator.start();
+    }
+
     @Test
     public void test() {
         // make a simple drawing
@@ -35,5 +45,24 @@ public class SaveTurtleTest {
             e.printStackTrace();
         }
 
+    }
+
+    @Test
+    public void gcodeIsRefusedAndExistingFileIsUntouched() throws IOException {
+        File file = File.createTempFile("turtleTest", ".gcode");
+        try {
+            Files.writeString(file.toPath(), "original");
+            Turtle turtle = new Turtle();
+            turtle.moveTo(100, 0);
+
+            SaveTurtle saveTurtle = new SaveTurtle();
+            saveTurtle.getPort("filename").setValue(file.getAbsolutePath());
+            saveTurtle.getPort("turtle").setValue(turtle);
+            saveTurtle.update();
+
+            assertEquals("original", Files.readString(file.toPath()));
+        } finally {
+            Files.deleteIfExists(file.toPath());
+        }
     }
 }

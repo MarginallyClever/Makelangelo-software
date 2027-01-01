@@ -1,5 +1,6 @@
-package com.marginallyclever.makelangelo.makeart.io;
+package com.marginallyclever.makelangelo.plotter.gcode;
 
+import com.marginallyclever.makelangelo.turtle.TurtleLoader;
 import com.marginallyclever.makelangelo.Translator;
 import com.marginallyclever.makelangelo.paper.Paper;
 import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
@@ -60,10 +61,9 @@ public class LoadGCodeTest {
         Paper paper = new Paper();
         paper.setPaperSize(200, 400, 0, 0);
         String gcode = "G90\nG0 X10 Y10\nM280 S0\nG91\nG1 X5 Y-2\nG3 X10 Y0 I-5 J0\n";
-        LoadGCode loader = new LoadGCode();
 
-        Turtle machineFrame = loader.load(new ByteArrayInputStream(gcode.getBytes(StandardCharsets.UTF_8)));
-        Turtle applicationFrame = loader.load(new ByteArrayInputStream(gcode.getBytes(StandardCharsets.UTF_8)), settings, paper);
+        Turtle machineFrame = new LoadGCode().load(new ByteArrayInputStream(gcode.getBytes(StandardCharsets.UTF_8)));
+        Turtle applicationFrame = new LoadGCode(settings, paper).load(new ByteArrayInputStream(gcode.getBytes(StandardCharsets.UTF_8)));
         var machineBounds = machineFrame.getBounds();
         var applicationBounds = applicationFrame.getBounds();
 

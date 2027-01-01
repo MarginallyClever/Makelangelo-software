@@ -8,7 +8,6 @@ import com.marginallyclever.makelangelo.makeart.imagefilter.FilterCMYK;
 import com.marginallyclever.makelangelo.makeart.turtletool.CropTurtle;
 import com.marginallyclever.makelangelo.makeart.turtletool.WaveByIntensity;
 import com.marginallyclever.makelangelo.paper.Paper;
-import com.marginallyclever.makelangelo.plotter.plottersettings.PlotterSettings;
 import com.marginallyclever.makelangelo.turtle.Turtle;
 
 import javax.vecmath.Point2d;
@@ -75,7 +74,7 @@ public class Converter_PulseCMYK extends ImageConverter {
 		cmyk.filter();
 
 		turtle = new Turtle();
-		turtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		turtle.setStroke(Color.BLACK,pen.diameter());
 
 		outputChannel(cmyk.getY(),Color.YELLOW);
 		outputChannel(cmyk.getC(),Color.CYAN);
@@ -96,7 +95,7 @@ public class Converter_PulseCMYK extends ImageConverter {
 		Point2d b = new Point2d();
 
 		Turtle newTurtle = new Turtle();
-		newTurtle.setStroke(Color.BLACK,settings.getDouble(PlotterSettings.DIAMETER));
+		newTurtle.setStroke(Color.BLACK,pen.diameter());
 
 		var wave = new WaveByIntensity(img,blockScale/2,sampleRate,zigDensity);
 

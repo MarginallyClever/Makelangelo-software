@@ -46,6 +46,7 @@ module com.marginallyclever.makelangelo {
     exports com.marginallyclever.makelangelo.paper;
     exports com.marginallyclever.makelangelo.preview;
     exports com.marginallyclever.makelangelo.plotter;
+    exports com.marginallyclever.makelangelo.plotter.gcode;
     exports com.marginallyclever.makelangelo.plotter.plottersettings;
     exports com.marginallyclever.makelangelo.plotter.plottercontrols;
     exports com.marginallyclever.makelangelo.turtle;
@@ -56,6 +57,7 @@ module com.marginallyclever.makelangelo {
     opens com.marginallyclever.makelangelo.turtle;
     opens com.marginallyclever.makelangelo;
     opens com.marginallyclever.makelangelo.makeart.io;
+    opens com.marginallyclever.makelangelo.plotter.gcode;
     opens com.marginallyclever.makelangelo.plotter.marlinsimulation;
     opens com.marginallyclever.makelangelo.makeart.turtlegenerator;
     opens com.marginallyclever.makelangelo.texture;
