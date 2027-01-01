@@ -40,8 +40,8 @@ public class SpiralByIntensity {
                 continue;
             }
             assert prev != null;
-            var wave = lineToSpiral(prev, next);
-            result.add(wave);
+            result.setStroke(it.getLayer().getColor(), it.getLayer().getDiameter());
+            lineToSpiral(result, prev, next);
             prev = next;
         }
 
@@ -50,11 +50,11 @@ public class SpiralByIntensity {
 
     /**
      * Convert a line to a wave based on the intensity of the image.
+     * @param turtle the turtle to draw with
      * @param a the start of the line
      * @param b the end of the line
      */
-    private Turtle lineToSpiral(Point2d a, Point2d b) {
-        Turtle turtle = new Turtle();
+    private void lineToSpiral(Turtle turtle, Point2d a, Point2d b) {
         // find the length of the line and the unit vector
         var unitVector = new Vector2d(b.x - a.x,b.y - a.y);
         double len = unitVector.length();
@@ -75,7 +75,6 @@ public class SpiralByIntensity {
             calculatePoint(interpolated,orthogonal,unitVector,offset);
             turtle.moveTo(offset.x,offset.y);
         }
-        return turtle;
     }
 
     /**

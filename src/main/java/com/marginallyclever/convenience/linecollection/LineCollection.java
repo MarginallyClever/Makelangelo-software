@@ -8,7 +8,7 @@ import java.util.*;
 import java.util.List;
 
 /**
- * <p>An array of 2D line segments and their colors.</p>
+ * <p>An array of 2D line segments and their strokes (color and diameter).</p>
  * <p>Utilities for splitting and simplifying the collection.</p>
  */
 public class LineCollection extends ArrayList<LineSegment2D> {
@@ -22,28 +22,25 @@ public class LineCollection extends ArrayList<LineSegment2D> {
 	}
 	
 	/**
-	 * <p>Splits this collection by color.  Does not affect the original list.  Does not deep copy.</p>
-	 * @return the list of collections separated by color
+	 * <p>Splits this collection by stroke (color and diameter).  Does not affect the original list.  Does not deep
+	 * copy.</p>
+	 * @return the list of collections separated by stroke, in the order each stroke first appears.
 	 */
-	public List<LineCollection> splitByColor() {
+	public List<LineCollection> splitByStroke() {
 		if(this.isEmpty()) return new ArrayList<>();
 
-		var map = new HashMap<Color,LineCollection>();
+		record Stroke(Color color, double diameter) {}
+		var map = new LinkedHashMap<Stroke,LineCollection>();
 		LineSegment2D head = getFirst();
 		LineCollection c = new LineCollection();
-		map.put(head.color,c);
+		map.put(new Stroke(head.color,head.diameter),c);
 		c.add(head);
 
 		for(int i=1;i<size();++i) {
 			LineSegment2D next = get(i);
-			if(!next.color.equals(head.color)) {
+			if(!next.hasSameStroke(head)) {
 				head = next;
-				if(map.containsKey(next.color)) {
-					c = map.get(next.color);
-				} else {
-					c = new LineCollection();
-					map.put(next.color, c);
-				}
+				c = map.computeIfAbsent(new Stroke(next.color,next.diameter), k -> new LineCollection());
 			}
 			c.add(next);
 		}

@@ -1,6 +1,7 @@
 package com.marginallyclever.makelangelo.turtle;
 
 import java.awt.*;
+import java.util.Objects;
 
 /**
  * This class is a {@link ListOfLines} with a given stroke (color and diameter).
@@ -41,5 +42,23 @@ public class StrokeLayer extends ListOfLines {
 
     public void setDiameter(double arg0) {
         diameter = arg0;
+    }
+
+    /**
+     * Two {@link StrokeLayer}s are equal when they have the same lines, color, and diameter.
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        StrokeLayer that = (StrokeLayer) o;
+        return Double.compare(that.diameter, diameter) == 0 &&
+                Objects.equals(color, that.color) &&
+                super.equals(o);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), color, diameter);
     }
 }

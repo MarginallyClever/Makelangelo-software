@@ -24,11 +24,11 @@ public class LineCollectionTest {
             before.add(new LineSegment2D(randomPoint(), randomPoint(), randomColor(i)));
         }
 
-        // compare splitByColor and splitByColor2
+        // compare splitByStroke and splitByColor2
         var start1 = System.currentTimeMillis();
-        var after1 = before.splitByColor();
+        var after1 = before.splitByStroke();
         var end1 = System.currentTimeMillis();
-        System.out.println("splitByColor: " + (end1 - start1) + "ms");
+        System.out.println("splitByStroke: " + (end1 - start1) + "ms");
 
         var start2 = System.currentTimeMillis();
         var after2 = splitByColor2(before);

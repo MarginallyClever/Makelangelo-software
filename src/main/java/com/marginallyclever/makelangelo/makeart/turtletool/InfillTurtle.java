@@ -40,7 +40,6 @@ public class InfillTurtle {
 		List<Turtle> list = input.splitByToolChange();
 		for(Turtle t : list) {
 			LineCollection segments = infillFromTurtle(t);
-			//result.setStroke(t.getColor(), t.getDiameter());
 			result.addLineSegments(segments);
 		}
 
@@ -60,7 +59,7 @@ public class InfillTurtle {
 		LineCollection convertedPath = input.getAsLineCollection();
 
 		// working variable
-		LineSegment2D line = new LineSegment2D(new Point2d(), new Point2d(), input.getColor());
+		LineSegment2D line = new LineSegment2D(new Point2d(), new Point2d(), input.getColor(), input.getDiameter());
 
 		// make sure line segments don't start on another line, leading to an odd number
 		// of intersections.
@@ -170,7 +169,7 @@ public class InfillTurtle {
 		int size = unique.size();
 		if (size % 2 == 0) {
 			for (int i = 0; i < size - 1; i += 2) {
-				results.add(new LineSegment2D(unique.get(i).p, unique.get(i+1).p, line.color));
+				results.add(new LineSegment2D(unique.get(i).p, unique.get(i+1).p, line.color, line.diameter));
 			}
 		} else {
 			// odd number of intersections — something unexpected; log for debugging
