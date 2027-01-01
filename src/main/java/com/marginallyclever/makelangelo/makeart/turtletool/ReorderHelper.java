@@ -39,7 +39,7 @@ public class ReorderHelper {
      * <p>Reorder drawing moves to minimize travel moves.</p>
      * <p>Look at all pen down moves. If two pen down moves share a start/end then they are connected in sequence.</p>
      * @param turtle the {@link Turtle} to reorder
-     * @return a new {@link Turtle} with the same colors but reordered.
+     * @return a new {@link Turtle} with the same color and diameter but reordered.
      */
     private Turtle reorderTurtle(Turtle turtle) {
         LineCollection originalLines = turtle.getAsLineCollection();
@@ -50,7 +50,7 @@ public class ReorderHelper {
         List<LineCollection> firstPass = greedyReordering(originalLines);
         LineCollection secondPass = sortFirstPass(firstPass);
 
-        Turtle t = new Turtle(c);
+        Turtle t = new Turtle(c,turtle.getDiameter());
         t.addLineSegments(secondPass);
         return t;
     }

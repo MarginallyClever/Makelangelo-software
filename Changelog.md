@@ -6,9 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- Save and load drawings as .turtle files, which keep every line, color, and pen diameter exactly.
 ### Changed
 - Making art and plotting art no longer depend on each other. Image converters receive a pen instead of all the plotter settings.
+- Donatello graph files now include the drawings inside them, so they are larger than before.
 ### Fixed
+- Donatello graphs no longer lose their drawings when saved, loaded, or copied.
+- Pulse CMYK and Spiral Pulse CMYK draw in four colors instead of all black.
+- Flow field, pulse, spiral pulse, and Mickeymoe1992 converters record the diameter of the pen instead of 1mm. So do the crop, reorder, and line wave tools.
+- Settings load on first use, so the app no longer depends on the order in which its parts start.
 ### Deprecated
 ### Removed
 - Donatello LoadTurtle and SaveTurtle nodes no longer read or write gcode, which belongs to a specific plotter. Use the File and Makelangelo menus instead.

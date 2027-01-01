@@ -30,7 +30,8 @@ public class TurtleFactory {
 			new LoadScratch2(),
 			new LoadScratch3(),
 			new LoadSVG(),
-			new LoadTHR()
+			new LoadTHR(),
+			new LoadTurtleJSON()
 	};
 	
 	private static final TurtleSaver [] savers = {
@@ -44,6 +45,7 @@ public class TurtleFactory {
 			new SaveDXF(),
 			new SaveSVG(),
 			new SaveTHR(),
+			new SaveTurtleJSON(),
 	};
 
 	private static JFileChooser fileChooserLoad = null;
