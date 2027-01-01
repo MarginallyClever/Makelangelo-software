@@ -255,6 +255,8 @@ public class Converter_FlowField extends ImageConverter {
 		FilterDesaturate bw = new FilterDesaturate(myImage);
 		TransformedImage img = bw.filter();
 
+		turtle = new Turtle(Color.BLACK,pen.diameter());
+
 		if(fromEdge) {
 			// get all the flow lines.
 			List<Turtle> list = fromEdge();
@@ -265,8 +267,6 @@ public class Converter_FlowField extends ImageConverter {
 			}
 
 			// make the line thicc.
-			turtle = new Turtle();
-			turtle.setStroke(Color.BLACK,pen.diameter());
 			for (Turtle t : list) {
 				convertLine(img, t);
 			}
