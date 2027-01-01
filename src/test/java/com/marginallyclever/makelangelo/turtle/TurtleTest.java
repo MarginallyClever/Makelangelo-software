@@ -1,6 +1,8 @@
 package com.marginallyclever.makelangelo.turtle;
 
 
+import com.marginallyclever.convenience.LineSegment2D;
+import com.marginallyclever.convenience.linecollection.LineCollection;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -285,6 +287,78 @@ class TurtleTest {
         assertNotEquals(turtle, turtle2);
     }
 
+
+    /**
+     * Build a turtle with two layers and the same final pen state, no matter what is in the first layer.
+     */
+    private static Turtle createTwoLayers(Color firstColor, double firstDiameter) {
+        Turtle turtle = new Turtle();
+        turtle.setStroke(firstColor, firstDiameter);
+        turtle.jumpTo(0, 0);
+        turtle.moveTo(10, 0);
+        turtle.setStroke(Color.GREEN, 5);
+        turtle.jumpTo(0, 10);
+        turtle.moveTo(10, 10);
+        return turtle;
+    }
+
+    @Test
+    public void equalsSameLayerStroke() {
+        Turtle a = createTwoLayers(new Color(1, 2, 3), 2);
+        Turtle b = createTwoLayers(new Color(1, 2, 3), 2);
+        assertEquals(a, b);
+        assertEquals(a.hashCode(), b.hashCode());
+        assertEquals(a, new Turtle(a));
+    }
+
+    @Test
+    public void notEqualsWhenOnlyLayerColorDiffers() {
+        Turtle a = createTwoLayers(Color.RED, 2);
+        Turtle b = createTwoLayers(Color.BLUE, 2);
+        assertNotEquals(a, b);
+        assertNotEquals(a.hashCode(), b.hashCode());
+    }
+
+    @Test
+    public void notEqualsWhenOnlyLayerDiameterDiffers() {
+        Turtle a = createTwoLayers(Color.RED, 2);
+        Turtle b = createTwoLayers(Color.RED, 3);
+        assertNotEquals(a, b);
+        assertNotEquals(a.hashCode(), b.hashCode());
+    }
+
+    @Test
+    public void lineSegmentsKeepStrokeWhenPathIsContiguous() {
+        // given: the second layer starts exactly where the first one ends.
+        Turtle before = new Turtle(Color.RED, 2);
+        before.jumpTo(0, 0);
+        before.moveTo(10, 0);
+        before.setStroke(Color.BLUE, 3);
+        before.jumpTo(10, 0);
+        before.moveTo(10, 10);
+
+        // when
+        Turtle after = new Turtle();
+        after.addLineSegments(before.getAsLineCollection());
+
+        // then
+        assertEquals(before.generateHistory(), after.generateHistory());
+    }
+
+    @Test
+    public void lineSegmentsCompareColorsByValue() {
+        // given: equal colors that are not the same instance.
+        LineCollection lines = new LineCollection();
+        lines.add(new LineSegment2D(new Point2d(0, 0), new Point2d(10, 0), new Color(1, 2, 3), 2));
+        lines.add(new LineSegment2D(new Point2d(10, 0), new Point2d(10, 10), new Color(1, 2, 3), 2));
+
+        // when
+        Turtle turtle = new Turtle();
+        turtle.addLineSegments(lines);
+
+        // then
+        assertEquals("[TOOL R1 G2 B3 A255 D2.000, TRAVEL X0.000 Y0.000, DRAW_LINE X10.000 Y0.000, DRAW_LINE X10.000 Y10.000]", turtle.generateHistory());
+    }
 
     @Test
     public void testInterpolate() {

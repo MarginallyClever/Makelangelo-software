@@ -409,7 +409,7 @@ public class Turtle implements Cloneable {
 	}
 
 	/**
-	 * @return a list of all the pen down lines while remembering their color.
+	 * @return a list of all the pen down lines while remembering their color and diameter.
  	 */
 	public LineCollection getAsLineCollection() {
 		LineCollection result = new LineCollection();
@@ -423,7 +423,7 @@ public class Turtle implements Cloneable {
 					Point2d next = iter.next();
 					if (prev.distanceSquared(next) > 0) {
 						// LineSegment2D constructor makes a copy of prev and next.
-						result.add( new LineSegment2D( prev, next, cl.getColor() ) );
+						result.add( new LineSegment2D( prev, next, cl.getColor(), cl.getDiameter() ) );
 					}
 					prev = next;
 				}
@@ -442,7 +442,7 @@ public class Turtle implements Cloneable {
 	}
 
 	/**
-	 * Appends the list of segments to this {@link Turtle}.
+	 * Appends the list of segments to this {@link Turtle}, each with its own color and diameter.
 	 * @param segments the ordered list of segments to add.
 	 * @param minimumJumpSize For any {@link LineSegment2D} N being added, the Turtle will jump if N.b and (N+1).a are more than minimumJumpSize apart.
 	 * @param minDrawDistance For any {@link LineSegment2D} N being added, the Turtle will not draw line where N.b-N.a is less than minDrawDistance.
@@ -456,16 +456,19 @@ public class Turtle implements Cloneable {
 			if(first == null) {
 				return;
 			}
+			// set the stroke before the first move so that nothing is drawn with the old stroke.
+			setStroke(first.color, first.diameter);
 			jumpTo(first.start.x, first.start.y);
-			moveTo(first.end.x, first.end.y);
 
 			double minJumpSquared = minimumJumpSize * minimumJumpSize;
 			double minDrawSquared = minDrawDistance * minDrawDistance;
 
 			for (LineSegment2D line : segments) {
-				// change color if needed
-				if (line.color != getColor()) {
-					setStroke(line.color,DEFAULT_DIAMETER);
+				// change stroke if needed
+				if (!line.color.equals(getColor()) || line.diameter != getDiameter()) {
+					setStroke(line.color, line.diameter);
+					// the new layer needs its own copy of the start point, even if the pen is already there.
+					jumpTo(line.start.x, line.start.y);
 				}
 
 				double d = distanceSquared(line.start);

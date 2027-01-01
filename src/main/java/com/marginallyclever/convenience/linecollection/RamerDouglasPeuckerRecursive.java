@@ -12,7 +12,7 @@ import java.util.List;
  * <p>{@link RamerDouglasPeuckerRecursive} simplifies a {@link LineCollection} using the <a
  * href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">Ramer-Douglas-Peucker
  * algorithm</a> in a recursive fashion.</p>
- * <p>Requires all points are contiguous and of the same color.</p>
+ * <p>Requires all points are contiguous and of the same color and diameter.</p>
  */
 public class RamerDouglasPeuckerRecursive implements LineSimplifier {
     private final double CONTIGUOUS_TOLERANCE = 1e-4;
@@ -20,6 +20,7 @@ public class RamerDouglasPeuckerRecursive implements LineSimplifier {
     private final List<Point2d> points = new ArrayList<>();
     private final boolean[] keep;
     private final Color c;
+    private final double diameter;
     private double distanceToleranceSq;
 
     /**
@@ -28,9 +29,10 @@ public class RamerDouglasPeuckerRecursive implements LineSimplifier {
      * @throws IllegalArgumentException if the segments are not contiguous
      */
     public RamerDouglasPeuckerRecursive(@NotNull LineCollection lineCollection) throws IllegalArgumentException {
-        testSegmentsAreContiguousAndSameColor(lineCollection);
+        testSegmentsAreContiguousAndSameStroke(lineCollection);
 
         c = lineCollection.getFirst().color;
+        diameter = lineCollection.getFirst().diameter;
         points.add(lineCollection.getFirst().start);
         for (var line : lineCollection) {
             points.add(line.end);
@@ -93,7 +95,7 @@ public class RamerDouglasPeuckerRecursive implements LineSimplifier {
         for (int i = 1; i < len; i++) {
             if (keep[i]) {
                 var next = points.get(i);
-                result.add(new LineSegment2D(head, next, c));
+                result.add(new LineSegment2D(head, next, c, diameter));
                 head = next;
             }
         }
@@ -102,23 +104,22 @@ public class RamerDouglasPeuckerRecursive implements LineSimplifier {
     }
 
     /**
-     * Test that the segments are contiguous.
-     * @throws IllegalArgumentException if the segments are not contiguous
+     * Test that the segments are contiguous and have the same stroke.
+     * @throws IllegalArgumentException if the segments are not contiguous or do not have the same stroke
      */
-    private void testSegmentsAreContiguousAndSameColor(LineCollection list) throws IllegalArgumentException {
+    private void testSegmentsAreContiguousAndSameStroke(LineCollection list) throws IllegalArgumentException {
         var len = list.size();
         if(len<2) return;
 
         var first = list.getFirst();
-        Color firstColor = first.color;
         // test that the end of each original line is the start of the next
         for (int i = 0; i < len-1; i++) {
             var next = list.get(i+1);
             if( first.end.distanceSquared(next.start) > CONTIGUOUS_TOLERANCE ) {
                 throw new IllegalArgumentException("Line segments must be contiguous.");
             }
-            if( !firstColor.equals(next.color) ) {
-                throw new IllegalArgumentException("Line segments must be the same color.");
+            if( !first.hasSameStroke(next) ) {
+                throw new IllegalArgumentException("Line segments must be the same color and diameter.");
             }
             first = next;
         }

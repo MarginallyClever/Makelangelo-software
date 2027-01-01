@@ -9,6 +9,7 @@ import com.marginallyclever.makelangelo.turtle.Turtle;
 
 import javax.vecmath.Point2d;
 import javax.vecmath.Vector2d;
+import java.awt.Color;
 import java.awt.geom.Line2D;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,46 +54,43 @@ public class ThickenLinesByIntensity {
         List<Turtle> colors = turtle.splitByToolChange();
         for( Turtle t2 : colors ) {
             // generate the thick lines
-            result.add(calculate(t2));
+            calculate(result, t2);
         }
 
         return result;
     }
 
-    private Turtle calculate(Turtle from) {
+    private void calculate(Turtle result, Turtle from) {
         buildSegmentList(from);
         sortSegmentsIntoLines();
-        Turtle turtle = generateAllThickLines();
+        generateAllThickLines(result, from.getColor(), from.getDiameter());
 
         // clean up
         unsorted.clear();
         sortedLines.clear();
-        return turtle;
     }
 
     /**
      * Generate the thick lines
-     * @return a turtle of the thick lines
+     * @param turtle the turtle to draw with
+     * @param color the color of the source lines
+     * @param diameter the diameter of the source lines
      */
-    private Turtle generateAllThickLines() {
-        Turtle turtle = new Turtle();
-
+    private void generateAllThickLines(Turtle turtle, Color color, double diameter) {
         for(LineWeight i : sortedLines) {
             if(i.segments.isEmpty()) continue;
-            turtle.add(generateOneThickLine(i));
+            turtle.setStroke(color, diameter);
+            generateOneThickLine(turtle, i);
         }
-
-        return turtle;
     }
 
     /**
      * A line that gets thicker where the segment weight goes up.  This is done by drawing the line multiple times
      * along the entire length of the line.
+     * @param turtle the turtle to draw with
      * @param line the line to draw
-     * @return a turtle of the offset line.
      */
-    private Turtle generateOneThickLine(LineWeight line) {
-        Turtle turtle = new Turtle();
+    private void generateOneThickLine(Turtle turtle, LineWeight line) {
         double numPasses = getNumberOfPasses(line);
         boolean first = true;
         // collect all the points, write them at the end.
@@ -104,8 +102,6 @@ public class ThickenLinesByIntensity {
             drawPoints(turtle,offsetLine,first);
             first=false;
         }
-
-        return turtle;
     }
 
     /**

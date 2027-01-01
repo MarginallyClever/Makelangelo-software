@@ -39,20 +39,11 @@ public class MaskLineByImageIntensity {
         rand.setSeed(seedValue);
 
         Turtle result = new Turtle();
-        Turtle currentTurtle = null;
 
         var it = input.getIterator();
         Point2d prev = null;
         while(it.hasNext()) {
             Point2d p = it.next();
-            if (it.isToolChange()) {
-                prev = p;
-                if (currentTurtle != null) {
-                    result.add(currentTurtle);
-                }
-                currentTurtle = new Turtle();
-                continue;
-            }
             if(it.isTravel()) {
                 prev = p;
                 continue;
@@ -71,15 +62,11 @@ public class MaskLineByImageIntensity {
             boolean keep = intensity <  jitteredThreshold;
             if (keep) {
                 assert(prev!=null);
-                assert(currentTurtle!=null);
-                currentTurtle.jumpTo(prev.x, prev.y);
-                currentTurtle.moveTo(p.x, p.y);
+                result.setStroke(it.getLayer().getColor(), it.getLayer().getDiameter());
+                result.jumpTo(prev.x, prev.y);
+                result.moveTo(p.x, p.y);
             }
             prev = p;
-        }
-
-        if (currentTurtle != null) {
-            result.add(currentTurtle);
         }
 
         return result;

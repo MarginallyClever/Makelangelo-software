@@ -41,7 +41,7 @@ public class Simplify extends Node {
     }
 
     /**
-     * Split the collection by color, then by travel moves to get contiguous blocks in a single color.
+     * Split the collection by stroke, then by travel moves to get contiguous blocks in a single stroke.
      * Simplify these blocks to remove redundancy.
      * @param originalLines the lines to simplify
      * @return the simplified lines
@@ -50,8 +50,8 @@ public class Simplify extends Node {
         LineCollection result = new LineCollection();
         var d = distanceTolerance.getValue();
 
-        var byColor = originalLines.splitByColor();
-        for(LineCollection c : byColor ) {
+        var byStroke = originalLines.splitByStroke();
+        for(LineCollection c : byStroke ) {
             var byTravel = c.splitByTravel();
             for(LineCollection t : byTravel ) {
                 LineCollection after = (new RamerDouglasPeuckerRecursive(t)).simplify(d);

@@ -48,6 +48,7 @@ public class WaveByIntensity {
                 continue;
             }
             assert prev != null;
+            result.setStroke(it.getLayer().getColor(), it.getLayer().getDiameter());
             continuation=lineToWave(result,prev, next,continuation);
             prev = next;
         }

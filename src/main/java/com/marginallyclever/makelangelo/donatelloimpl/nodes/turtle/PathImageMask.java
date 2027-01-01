@@ -13,7 +13,6 @@ import com.marginallyclever.makelangelo.turtle.Turtle;
 import com.marginallyclever.nodegraphcore.Node;
 
 import javax.vecmath.Point2d;
-import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -125,9 +124,9 @@ public class PathImageMask extends Node {
                   P0.y + dy * fraction);
             var test = sampleImageUnderStep(img,a,b);
             if(test < channelCutoff) {
-                listBelow.add(new LineSegment2D(a,b, Color.BLACK));
+                listBelow.add(new LineSegment2D(a, b, segment.color, segment.diameter));
             } else {
-                listAbove.add(new LineSegment2D(a,b, Color.BLACK));
+                listAbove.add(new LineSegment2D(a, b, segment.color, segment.diameter));
             }
             a.set(b);
         }
