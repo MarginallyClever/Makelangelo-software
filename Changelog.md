@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Making art and plotting art no longer depend on each other. Image converters receive a pen instead of all the plotter settings.
 ### Fixed
 - Spiral, wave, thicken, mask, simplify, reorder, and infill tools now keep the color and diameter of every layer.
+- Donatello PathImageMask node now keeps the color and diameter of every layer instead of drawing in black 1mm.
 - Simplify, reorder, and infill no longer draw the first line twice.
 - Turtles that differ only in the color or diameter of a layer are no longer considered equal, so Donatello notices the change.
 ### Deprecated
